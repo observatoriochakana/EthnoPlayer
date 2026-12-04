@@ -182,10 +182,6 @@ document.getElementById('btn-clear-list').addEventListener('click', () => {
     playlistEl.innerHTML = '<li class="empty-msg">Carga archivos o una carpeta completa de música</li>';
 });
 
-    renderPlaylist();
-    if (currentIndex === -1 && playlist.length > 0) loadTrack(0);
-});
-
 function renderPlaylist() {
     playlistEl.innerHTML = '';
     playlist.forEach((track, index) => {
@@ -311,3 +307,34 @@ function drawVisualizer() {
     }
     renderFrame();
 }
+
+// --- SOPORTE DRAG & DROP (ARRASTRAR CARPETAS EN PC) ---
+document.body.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    document.body.classList.add('drag-over');
+});
+
+document.body.addEventListener('dragleave', () => {
+    document.body.classList.remove('drag-over');
+});
+
+document.body.addEventListener('drop', (e) => {
+    e.preventDefault();
+    document.body.classList.remove('drag-over');
+    if (e.dataTransfer.files.length > 0) {
+        processSelectedFiles(e.dataTransfer.files);
+    }
+});
+
+// --- ATAJOS DE TECLADO EN PC ---
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        audio.paused ? document.getElementById('btn-play').click() : audio.pause();
+    } else if (e.code === 'ArrowRight') {
+        playNext();
+    } else if (e.code === 'ArrowLeft') {
+        document.getElementById('btn-prev').click();
+    }
+});
