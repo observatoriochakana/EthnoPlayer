@@ -350,13 +350,14 @@ button:active {
     font-weight: bold;
 }
 
-/* AJUSTE FINO PARA PANTALLAS DE TELÉFONO PEQUEÑAS */
+/* AJUSTE FINO DEFINITIVO PARA PANTALLAS DE TELÉFONO */
 html, body {
-    max-width: 100%;
+    width: 100%;
+    max-width: 100vw;
     overflow-x: hidden;
 }
 
-.winamp-rack, .module {
+.winamp-rack, .module, .title-bar, .display-screen, .display-top, .display-bottom {
     min-width: 0;
     max-width: 100%;
 }
@@ -367,17 +368,44 @@ html, body {
 }
 
 @media (max-width: 480px) {
-    .transport-controls button {
-        font-size: 0.85rem;
-        padding: 7px 0;
+    body {
+        padding: 6px;
     }
 
-    .eq-band span {
-        font-size: 0.55rem;
+    .module {
+        padding: 7px;
+    }
+
+    .title-bar {
+        font-size: 0.7rem;
+        padding: 4px 6px;
     }
 
     select, .file-btn {
-        font-size: 0.65rem;
-        padding: 3px 5px;
+        font-size: 0.62rem;
+        padding: 3px 4px;
+        max-width: 145px;
+    }
+
+    #time-display {
+        font-size: 1.2rem;
+    }
+
+    .transport-controls {
+        gap: 3px;
+    }
+
+    .transport-controls button {
+        font-size: 0.8rem;
+        padding: 7px 0;
+        min-width: 0;
+    }
+
+    .eq-band {
+        width: 11%;
+    }
+
+    .eq-band span {
+        font-size: 0.52rem;
     }
 }
