@@ -31,11 +31,18 @@ const savedCustomEq = JSON.parse(localStorage.getItem('ethno_custom_eq')) || new
 
 const eqPresets = {
     flat:       new Array(0, 0, 0, 0, 0, 0, 0, 0),
-    andino:     new Array(4, 2, -1, 2, 4, 6, 5, 3),
-    bass:       new Array(9, 7, 4, 0, -1, 0, 1, 2),
-    rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),
-    electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),
-    vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),
+    andino:     new Array(4, 2, -1, 2, 4, 6, 5, 3),     // Realza maderas, quena y brillo de charango
+    arabe:      new Array(5, 3, -2, 3, 5, 4, 6, 4),     // Calidez de oud/darbuka y armónicos orientales
+    africana:   new Array(8, 6, 2, -1, 2, 5, 4, 2),     // Golpe profundo de djembé/dun-dun y brillo de kora
+    flamenco:   new Array(3, 2, -2, 1, 4, 6, 5, 3),     // Ataque de cuerda de nylon, palmas y cajón
+    celta:      new Array(3, 1, 0, 2, 4, 5, 6, 5),      // Aire de gaita, tin whistle y violín
+    blues:      new Array(4, 5, 3, 1, -1, 2, 3, 1),     // Medios-graves cálidos para válvula y armónica
+    rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),   // Curva en "V" clásica para guitarras eléctricas
+    clasica:    new Array(4, 3, 1, 0, 0, 2, 4, 5),      // Dinámica natural de cuerdas y vientos orquestales
+    jazz:       new Array(4, 3, 1, 2, -1, 2, 4, 3),     // Definición de contrabajo, piano y platillos
+    bass:       new Array(9, 7, 4, 0, -1, 0, 1, 2),     // Refuerzo extremo de sub-graves
+    electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),     // Sub-bajos profundos y agudos cristalinos
+    vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),   // Claridad en rango vocal y reducción de ruido grave
     custom:     savedCustomEq
 };
 
