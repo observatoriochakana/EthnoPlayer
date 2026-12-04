@@ -338,3 +338,7 @@ document.addEventListener('keydown', (e) => {
         document.getElementById('btn-prev').click();
     }
 });
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
