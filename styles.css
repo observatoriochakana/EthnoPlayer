@@ -349,3 +349,35 @@ button:active {
     background: rgba(224, 159, 62, 0.18);
     font-weight: bold;
 }
+
+/* AJUSTE FINO PARA PANTALLAS DE TELÉFONO PEQUEÑAS */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.winamp-rack, .module {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.empty-msg {
+    white-space: normal !important;
+    line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+    .transport-controls button {
+        font-size: 0.85rem;
+        padding: 7px 0;
+    }
+
+    .eq-band span {
+        font-size: 0.55rem;
+    }
+
+    select, .file-btn {
+        font-size: 0.65rem;
+        padding: 3px 5px;
+    }
+}
