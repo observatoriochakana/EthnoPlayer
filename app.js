@@ -131,17 +131,57 @@ document.getElementById('bass-boost-slider').addEventListener('input', (e) => {
     if (bassBoostNode) bassBoostNode.gain.value = parseFloat(e.target.value);
 });
 
-// --- CARGA DE ARCHIVOS LOCALES ---
-fileInput.addEventListener('change', (e) => {
-    const files = Array.from(e.target.files);
+// --- CARGA DE ARCHIVOS Y CARPETAS COMPLETAS ---
+const folderInput = document.getElementById('folder-input');
+const supportedAudioExts = ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac'];
+
+function processSelectedFiles(fileList) {
+    const files = Array.from(fileList);
+    // Ordenar alfabéticamente para mantener el orden del álbum/carpeta
+    files.sort((a, b) => a.name.localeCompare(b.name));
+
+    let addedCount = 0;
     files.forEach(file => {
-        const ext = file.name.split('.').pop().toUpperCase();
-        playlist.push({
-            name: file.name.replace(/\.[^/.]+$/, ""),
-            url: URL.createObjectURL(file),
-            ext: ext
-        });
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (file.type.startsWith('audio/') || supportedAudioExts.includes(ext)) {
+            playlist.push({
+                name: file.name.replace(/\.[^/.]+$/, ""),
+                url: URL.createObjectURL(file),
+                ext: ext.toUpperCase()
+            });
+            addedCount++;
+        }
     });
+
+    if (addedCount > 0) {
+        renderPlaylist();
+        if (currentIndex === -1) loadTrack(0);
+    } else {
+        alert('No se encontraron archivos de audio compatibles en la selección.');
+    }
+}
+
+fileInput.addEventListener('change', (e) => {
+    processSelectedFiles(e.target.files);
+    e.target.value = ''; // Permite volver a cargar los mismos archivos si se desea
+});
+
+folderInput.addEventListener('change', (e) => {
+    processSelectedFiles(e.target.files);
+    e.target.value = '';
+});
+
+document.getElementById('btn-clear-list').addEventListener('click', () => {
+    audio.pause();
+    audio.src = '';
+    playlist = [];
+    currentIndex = -1;
+    titleEl.textContent = 'Lista vacía. Carga música...';
+    timeEl.textContent = '00:00';
+    formatBadge.textContent = 'READY';
+    playlistEl.innerHTML = '<li class="empty-msg">Carga archivos o una carpeta completa de música</li>';
+});
+
     renderPlaylist();
     if (currentIndex === -1 && playlist.length > 0) loadTrack(0);
 });

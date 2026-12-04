@@ -95,14 +95,20 @@
     <!-- MÓDULO 3: LISTA DE REPRODUCCIÓN (PLAYLIST) -->
     <section class="module playlist-deck">
         <div class="title-bar">
-            <span>◈ LISTA DE REPRODUCCIÓN</span>
-            <label for="file-input" class="file-btn">+ ABRIR AUDIO</label>
-            <input type="file" id="file-input" accept="audio/*,.flac,.ogg,.opus,.m4a,.wav,.mp3" multiple hidden>
+            <span>◈ PLAYLIST</span>
+            <div style="display: flex; gap: 4px;">
+                <label for="file-input" class="file-btn">+ ARCHIVOS</label>
+                <label for="folder-input" class="file-btn">+ CARPETA</label>
+                <button id="btn-clear-list" class="file-btn" title="Limpiar lista">🗑</button>
+            </div>
+            <input type="file" id="file-input" multiple hidden>
+            <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
         </div>
         <ul id="playlist-items">
-            <li class="empty-msg">Toca "+ ABRIR AUDIO" para cargar música de tu teléfono</li>
+            <li class="empty-msg">Carga archivos o una carpeta completa de música</li>
         </ul>
     </section>
+
 </div>
 
 <audio id="audio-core" crossorigin="anonymous"></audio>
