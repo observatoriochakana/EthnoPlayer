@@ -1,10 +1,9 @@
-/* PALETAS ANDINAS */
 :root {
     --bg-app: #140e0b;
     --bg-module: #221712;
     --border-weave: #b8432e;
-    --accent-primary: #e09f3e; /* Oro Inca */
-    --accent-secondary: #2a6f97; /* Azul Textil */
+    --accent-primary: #e09f3e;
+    --accent-secondary: #2a6f97;
     --screen-bg: #0b110d;
     --screen-text: #f4d35e;
     --text-main: #f5ebe0;
@@ -15,7 +14,7 @@ body.theme-altiplano {
     --bg-app: #1b1a17;
     --bg-module: #2b2923;
     --border-weave: #d97706;
-    --accent-primary: #38bdf8; /* Cielo Altiplánico */
+    --accent-primary: #38bdf8;
     --accent-secondary: #dc2626;
     --screen-bg: #0f172a;
     --screen-text: #7dd3fc;
@@ -27,7 +26,7 @@ body.theme-ceramica {
     --bg-module: #331d16;
     --border-weave: #9a3412;
     --accent-primary: #fb923c;
-    --accent-secondary: #15803d; /* Verde Coca */
+    --accent-secondary: #15803d;
     --screen-bg: #140a07;
     --screen-text: #fdba74;
     --btn-bg: #4a2b20;
@@ -41,48 +40,43 @@ body.theme-ceramica {
     user-select: none;
 }
 
-body {
+html, body {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
     background-color: var(--bg-app);
     color: var(--text-main);
     display: flex;
     justify-content: center;
     align-items: flex-start;
     min-height: 100vh;
-    padding: 12px;
-    transition: background-color 0.2s;
+    padding: 8px;
 }
 
-/* Efecto visual al arrastrar carpetas en PC */
 body.drag-over {
     outline: 4px dashed var(--accent-primary);
     outline-offset: -8px;
 }
 
-/* DISEÑO MÓVIL POR DEFECTO (1 COLUMNA) */
 .winamp-rack {
     width: 100%;
     max-width: 480px;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
 }
 
-/* DISEÑO ADAPTABLE PARA PC Y PANTALLAS ANCHAS (2 COLUMNAS TIPO RACK) */
-@media (min-width: 820px) {
-    body {
-        align-items: center;
-        padding: 24px;
-    }
-
+@media (min-width: 860px) {
+    body { align-items: center; padding: 20px; }
     .winamp-rack {
-        max-width: 920px;
-        grid-template-columns: 1fr 1fr;
+        max-width: 960px;
+        grid-template-columns: 1.05fr 0.95fr;
         grid-template-areas:
             "main playlist"
             "eq   playlist";
         align-items: stretch;
     }
-
     .main-deck { grid-area: main; }
     .eq-deck { grid-area: eq; }
     .playlist-deck {
@@ -90,20 +84,19 @@ body.drag-over {
         display: flex;
         flex-direction: column;
     }
-
     #playlist-items {
         flex: 1;
-        max-height: 495px !important;
+        max-height: 560px !important;
     }
 }
 
-/* ESTILO MODULAR CON BORDE TEJIDO ANDINO */
 .module {
     background: var(--bg-module);
     border: 2px solid var(--border-weave);
     border-radius: 6px;
-    padding: 10px;
+    padding: 8px;
     box-shadow: inset 0 0 8px rgba(0,0,0,0.8), 0 4px 10px rgba(0,0,0,0.5);
+    min-width: 0;
 }
 
 .title-bar {
@@ -111,51 +104,50 @@ body.drag-over {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     background: linear-gradient(90deg, var(--border-weave), var(--accent-secondary), var(--border-weave));
-    padding: 5px 8px;
-    font-size: 0.78rem;
+    padding: 4px 7px;
+    font-size: 0.74rem;
     font-weight: bold;
-    letter-spacing: 1px;
-    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
     border-radius: 3px;
     color: #fff;
 }
 
-select, .file-btn {
+select, .file-btn, .mini-btn {
     background: var(--bg-app);
     color: var(--accent-primary);
     border: 1px solid var(--accent-primary);
-    font-size: 0.72rem;
-    padding: 4px 7px;
+    font-size: 0.68rem;
+    padding: 3px 6px;
     border-radius: 3px;
     cursor: pointer;
     font-weight: bold;
 }
 
-select:hover, .file-btn:hover {
+select:hover, .file-btn:hover, .mini-btn:hover {
     background: var(--accent-primary);
     color: #000;
 }
 
-/* PANTALLA LED ESTILO WINAMP */
 .display-screen {
     background: var(--screen-bg);
     border: 2px inset #000;
-    padding: 10px;
-    margin-bottom: 10px;
+    padding: 8px;
+    margin-bottom: 8px;
     border-radius: 4px;
 }
 
 .display-top {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
+    gap: 8px;
+    margin-bottom: 6px;
 }
 
 #time-display {
-    font-size: 1.5rem;
+    font-size: 1.35rem;
     font-weight: bold;
     color: var(--screen-text);
     text-shadow: 0 0 6px var(--screen-text);
@@ -167,13 +159,12 @@ select:hover, .file-btn:hover {
     flex: 1;
     background: rgba(255,255,255,0.03);
     padding: 4px 6px;
-    border-radius: 2px;
 }
 
 #track-title {
     display: inline-block;
     color: var(--accent-primary);
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     animation: marquee 12s linear infinite;
 }
 
@@ -186,26 +177,26 @@ select:hover, .file-btn:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 38px;
+    height: 36px;
 }
 
 #format-badge {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     background: var(--border-weave);
-    padding: 3px 7px;
+    padding: 3px 6px;
     border-radius: 3px;
     color: #fff;
     font-weight: bold;
 }
 
 #visualizer {
-    width: 76%;
-    height: 36px;
+    width: 75%;
+    height: 34px;
     background: #050806;
     border-radius: 2px;
+    cursor: pointer;
 }
 
-/* SLIDERS & CONTROLES */
 input[type="range"] {
     width: 100%;
     accent-color: var(--accent-primary);
@@ -214,37 +205,32 @@ input[type="range"] {
 
 .volume-pan-row {
     display: flex;
-    gap: 12px;
-    margin: 10px 0;
-    font-size: 0.78rem;
+    gap: 10px;
+    margin: 8px 0;
+    font-size: 0.75rem;
 }
 
 .volume-pan-row label {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
 
 .transport-controls {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 5px;
+    gap: 4px;
 }
 
 button {
     background: var(--btn-bg);
     color: var(--text-main);
     border: 1px solid var(--accent-primary);
-    padding: 9px 0;
-    font-size: 1rem;
+    padding: 8px 0;
+    font-size: 0.95rem;
     border-radius: 4px;
     cursor: pointer;
-    transition: 0.1s;
-}
-
-button:hover {
-    border-color: #fff;
 }
 
 button:active {
@@ -253,32 +239,97 @@ button:active {
     color: #000;
 }
 
-.toggle-btn.active, .active-led {
+.toggle-btn.active, .active-led, .mini-btn.active {
     background: var(--accent-primary);
     color: #000;
     font-weight: bold;
 }
 
-/* ECUALIZADOR */
-.eq-actions {
+/* HERRAMIENTAS DE MÚSICO */
+.musician-bar {
     display: flex;
-    gap: 5px;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.7rem;
 }
 
-#btn-eq-toggle {
-    padding: 3px 8px;
-    font-size: 0.72rem;
+.ab-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
+
+#ab-status {
+    color: var(--screen-text);
+    font-size: 0.65rem;
+}
+
+.tuner-box {
+    margin-top: 8px;
+    background: var(--screen-bg);
+    border: 1px solid var(--accent-primary);
+    padding: 8px;
+    border-radius: 4px;
+}
+
+.hidden { display: none !important; }
+
+.tuner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+#tuner-note {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--screen-text);
+}
+
+.tuner-meter {
+    width: 100%;
+    height: 12px;
+    background: #1a1a1a;
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #444;
+}
+
+#tuner-needle {
+    width: 6px;
+    height: 100%;
+    background: var(--accent-primary);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: left 0.08s ease-out;
+}
+
+.tuner-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    margin-top: 3px;
+    color: #aaa;
+}
+
+/* ECUALIZADOR & DSP */
+.eq-actions { display: flex; gap: 4px; align-items: center; }
 
 .eq-sliders {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 130px;
-    padding: 8px 4px;
+    height: 115px;
+    padding: 6px 2px;
     background: rgba(0,0,0,0.35);
     border-radius: 4px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .eq-band {
@@ -287,27 +338,33 @@ button:active {
     align-items: center;
     height: 100%;
     justify-content: space-between;
-    width: 12%;
+    width: 11%;
 }
 
 .eq-band input[type="range"] {
     writing-mode: vertical-lr;
     direction: rtl;
     width: 8px;
-    height: 90px;
+    height: 80px;
 }
 
 .eq-band span {
-    font-size: 0.65rem;
+    font-size: 0.58rem;
     color: var(--accent-primary);
     font-weight: bold;
 }
 
 .dsp-effects {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.68rem;
+}
+
+.fx-row {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 7px;
-    font-size: 0.72rem;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
 }
 
 .fx-box {
@@ -315,11 +372,36 @@ button:active {
     flex-direction: column;
     gap: 3px;
     background: rgba(0,0,0,0.25);
-    padding: 6px 8px;
+    padding: 5px 6px;
     border-radius: 3px;
 }
 
+.dsp-toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.dsp-toggles button {
+    font-size: 0.68rem;
+    padding: 5px;
+}
+
 /* PLAYLIST */
+.playlist-btns { display: flex; gap: 4px; }
+
+#playlist-search {
+    width: 100%;
+    background: var(--screen-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-weave);
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    margin-bottom: 6px;
+    border-radius: 3px;
+    user-select: text;
+}
+
 #playlist-items {
     list-style: none;
     max-height: 220px;
@@ -331,17 +413,13 @@ button:active {
 }
 
 #playlist-items li {
-    padding: 8px 6px;
-    font-size: 0.82rem;
+    padding: 7px 6px;
+    font-size: 0.8rem;
     border-bottom: 1px solid rgba(255,255,255,0.06);
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-#playlist-items li:hover {
-    background: rgba(255, 255, 255, 0.05);
 }
 
 #playlist-items li.playing {
@@ -350,62 +428,13 @@ button:active {
     font-weight: bold;
 }
 
-/* AJUSTE FINO DEFINITIVO PARA PANTALLAS DE TELÉFONO */
-html, body {
-    width: 100%;
-    max-width: 100vw;
-    overflow-x: hidden;
-}
-
-.winamp-rack, .module, .title-bar, .display-screen, .display-top, .display-bottom {
-    min-width: 0;
-    max-width: 100%;
-}
-
 .empty-msg {
     white-space: normal !important;
     line-height: 1.4;
 }
 
-@media (max-width: 480px) {
-    body {
-        padding: 6px;
-    }
-
-    .module {
-        padding: 7px;
-    }
-
-    .title-bar {
-        font-size: 0.7rem;
-        padding: 4px 6px;
-    }
-
-    select, .file-btn {
-        font-size: 0.62rem;
-        padding: 3px 4px;
-        max-width: 145px;
-    }
-
-    #time-display {
-        font-size: 1.2rem;
-    }
-
-    .transport-controls {
-        gap: 3px;
-    }
-
-    .transport-controls button {
-        font-size: 0.8rem;
-        padding: 7px 0;
-        min-width: 0;
-    }
-
-    .eq-band {
-        width: 11%;
-    }
-
-    .eq-band span {
-        font-size: 0.52rem;
-    }
+@media (max-width: 440px) {
+    .title-bar { font-size: 0.68rem; }
+    select, .file-btn, .mini-btn { font-size: 0.6rem; padding: 3px 4px; }
+    .transport-controls button { font-size: 0.8rem; padding: 6px 0; }
 }

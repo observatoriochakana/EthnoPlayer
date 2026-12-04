@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ethno-player-v3';
+const CACHE_NAME = 'ethno-player-v4';
 const ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json'];
 
 self.addEventListener('install', (e) => {

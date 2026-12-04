@@ -1,21 +1,33 @@
 const audio = document.getElementById('audio-core');
+audio.preservesPitch = true;
+
 const fileInput = document.getElementById('file-input');
+const folderInput = document.getElementById('folder-input');
 const playlistEl = document.getElementById('playlist-items');
 const titleEl = document.getElementById('track-title');
 const timeEl = document.getElementById('time-display');
 const formatBadge = document.getElementById('format-badge');
 const seekBar = document.getElementById('seek-bar');
+const trackCountEl = document.getElementById('track-count');
 
-let playlist = [];
+let playlist = new Array();
 let currentIndex = -1;
 let isLoop = false;
 let isShuffle = false;
 let eqEnabled = true;
+let compressorEnabled = false;
+let crossfadeEnabled = false;
+let visMode = 0;
 
-// --- MOTOR DE AUDIO WEB AUDIO API ---
-let audioCtx, source, gainNode, panNode, analyser, bassBoostNode, delayNode, feedbackNode;
+let loopPointA = null;
+let loopPointB = null;
+
+// --- MOTOR WEB AUDIO API ---
+let audioCtx, source, gainNode, panNode, analyser, bassBoostNode, delayNode, feedbackNode, compressorNode, convolverNode, reverbGainNode;
 const frequencies = new Array(60, 170, 310, 600, 1000, 3000, 6000, 12000);
-let filters = [];
+let filters = new Array();
+
+const savedCustomEq = JSON.parse(localStorage.getItem('ethno_custom_eq')) || new Array(0, 0, 0, 0, 0, 0, 0, 0);
 
 const eqPresets = {
     flat:       new Array(0, 0, 0, 0, 0, 0, 0, 0),
@@ -24,8 +36,21 @@ const eqPresets = {
     rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),
     electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),
     vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),
-    cinema:     new Array(6, 4, 0, -2, 0, 2, 4, 6)
+    custom:     savedCustomEq
 };
+
+function createImpulseResponse(duration, decay) {
+    const rate = audioCtx.sampleRate;
+    const length = rate * duration;
+    const impulse = audioCtx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+    }
+    return impulse;
+}
 
 function initAudioEngine() {
     if (audioCtx) return;
@@ -51,18 +76,29 @@ function initAudioEngine() {
     bassBoostNode.frequency.value = 100;
     bassBoostNode.gain.value = 0;
 
+    compressorNode = audioCtx.createDynamicsCompressor();
+    compressorNode.threshold.value = -24;
+    compressorNode.knee.value = 30;
+    compressorNode.ratio.value = 12;
+    compressorNode.attack.value = 0.003;
+    compressorNode.release.value = 0.25;
+
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
     feedbackNode = audioCtx.createGain();
     feedbackNode.gain.value = 0;
-
     delayNode.connect(feedbackNode);
     feedbackNode.connect(delayNode);
+
+    convolverNode = audioCtx.createConvolver();
+    reverbGainNode = audioCtx.createGain();
+    reverbGainNode.gain.value = 0;
+    convolverNode.connect(reverbGainNode);
 
     panNode = audioCtx.createStereoPanner();
     gainNode = audioCtx.createGain();
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 64;
+    analyser.fftSize = 128;
 
     const lastFilter = filters[filters.length - 1];
     lastFilter.connect(bassBoostNode);
@@ -70,6 +106,8 @@ function initAudioEngine() {
 
     bassBoostNode.connect(delayNode);
     delayNode.connect(panNode);
+    bassBoostNode.connect(convolverNode);
+    reverbGainNode.connect(panNode);
 
     panNode.connect(gainNode);
     gainNode.connect(analyser);
@@ -78,7 +116,7 @@ function initAudioEngine() {
     drawVisualizer();
 }
 
-// --- CONSTRUIR INTERFAZ DEL ECUALIZADOR ---
+// --- INTERFAZ DEL ECUALIZADOR ---
 const eqContainer = document.getElementById('eq-bands-container');
 frequencies.forEach((freq, idx) => {
     const band = document.createElement('div');
@@ -106,6 +144,15 @@ document.getElementById('eq-presets').addEventListener('change', (e) => {
     });
 });
 
+document.getElementById('btn-save-eq').addEventListener('click', () => {
+    const sliders = eqContainer.querySelectorAll('input');
+    const currentVals = Array.from(sliders).map(s => parseFloat(s.value));
+    eqPresets.custom = currentVals;
+    localStorage.setItem('ethno_custom_eq', JSON.stringify(currentVals));
+    document.getElementById('eq-presets').value = 'custom';
+    alert('Curva guardada en "★ Mi Preset"');
+});
+
 document.getElementById('btn-eq-toggle').addEventListener('click', (e) => {
     eqEnabled = !eqEnabled;
     e.target.classList.toggle('active-led', eqEnabled);
@@ -124,20 +171,182 @@ document.getElementById('speed-slider').addEventListener('input', (e) => {
 });
 
 document.getElementById('echo-slider').addEventListener('input', (e) => {
-    if (feedbackNode) feedbackNode.gain.value = parseFloat(e.target.value);
+    const val = parseFloat(e.target.value);
+    if (feedbackNode) feedbackNode.gain.value = val;
+    document.getElementById('echo-val').textContent = `${Math.round((val / 0.6) * 100)}%`;
 });
 
 document.getElementById('bass-boost-slider').addEventListener('input', (e) => {
-    if (bassBoostNode) bassBoostNode.gain.value = parseFloat(e.target.value);
+    const val = parseFloat(e.target.value);
+    if (bassBoostNode) bassBoostNode.gain.value = val;
+    document.getElementById('bass-val').textContent = `${val}dB`;
 });
 
-// --- CARGA DE ARCHIVOS Y CARPETAS COMPLETAS ---
-const folderInput = document.getElementById('folder-input');
-const supportedAudioExts = ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac'];
+document.getElementById('reverb-select').addEventListener('change', (e) => {
+    if (!audioCtx) initAudioEngine();
+    const mode = e.target.value;
+    if (mode === 'none') {
+        reverbGainNode.gain.value = 0;
+    } else if (mode === 'pena') {
+        convolverNode.buffer = createImpulseResponse(1.2, 3.0);
+        reverbGainNode.gain.value = 0.35;
+    } else if (mode === 'templo') {
+        convolverNode.buffer = createImpulseResponse(2.8, 2.0);
+        reverbGainNode.gain.value = 0.5;
+    } else if (mode === 'valle') {
+        convolverNode.buffer = createImpulseResponse(4.2, 1.5);
+        reverbGainNode.gain.value = 0.45;
+    }
+});
+
+document.getElementById('btn-comp').addEventListener('click', (e) => {
+    if (!audioCtx) initAudioEngine();
+    compressorEnabled = !compressorEnabled;
+    e.target.classList.toggle('active', compressorEnabled);
+    e.target.textContent = `COMPRESOR: ${compressorEnabled ? 'ON' : 'OFF'}`;
+
+    bassBoostNode.disconnect();
+    if (compressorEnabled) {
+        bassBoostNode.connect(compressorNode);
+        compressorNode.connect(panNode);
+    } else {
+        bassBoostNode.connect(panNode);
+    }
+    bassBoostNode.connect(delayNode);
+    bassBoostNode.connect(convolverNode);
+});
+
+document.getElementById('btn-crossfade').addEventListener('click', (e) => {
+    crossfadeEnabled = !crossfadeEnabled;
+    e.target.classList.toggle('active', crossfadeEnabled);
+    e.target.textContent = `CROSSFADE: ${crossfadeEnabled ? 'ON' : 'OFF'}`;
+});
+
+// --- BUCLE A-B PARA MÚSICOS ---
+function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+function updateAbStatus() {
+    const aText = loopPointA !== null ? formatTime(loopPointA) : '--:--';
+    const bText = loopPointB !== null ? formatTime(loopPointB) : '--:--';
+    document.getElementById('ab-status').textContent = `${aText}→${bText}`;
+}
+
+document.getElementById('btn-loop-a').addEventListener('click', (e) => {
+    loopPointA = audio.currentTime;
+    e.target.classList.add('active');
+    updateAbStatus();
+});
+
+document.getElementById('btn-loop-b').addEventListener('click', (e) => {
+    if (loopPointA === null) return;
+    loopPointB = audio.currentTime;
+    e.target.classList.add('active');
+    updateAbStatus();
+});
+
+document.getElementById('btn-loop-clear').addEventListener('click', () => {
+    loopPointA = null;
+    loopPointB = null;
+    document.getElementById('btn-loop-a').classList.remove('active');
+    document.getElementById('btn-loop-b').classList.remove('active');
+    updateAbStatus();
+});
+// --- AFINADOR CROMÁTICO ---
+let tunerActive = false;
+let micStream, tunerAnalyser, tunerInterval;
+const noteStrings = new Array("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B");
+
+document.getElementById('btn-tuner-toggle').addEventListener('click', async (e) => {
+    const panel = document.getElementById('tuner-panel');
+    tunerActive = !tunerActive;
+    e.target.classList.toggle('active', tunerActive);
+    panel.classList.toggle('hidden', !tunerActive);
+
+    if (tunerActive) {
+        try {
+            if (!audioCtx) initAudioEngine();
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const micSource = audioCtx.createMediaStreamSource(micStream);
+            tunerAnalyser = audioCtx.createAnalyser();
+            tunerAnalyser.fftSize = 2048;
+            micSource.connect(tunerAnalyser);
+            runTuner();
+        } catch (err) {
+            alert('Permite el acceso al micrófono para usar el afinador.');
+            tunerActive = false;
+            panel.classList.add('hidden');
+            e.target.classList.remove('active');
+        }
+    } else {
+        stopTuner();
+    }
+});
+
+function stopTuner() {
+    clearInterval(tunerInterval);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+}
+
+function autoCorrelate(buf, sampleRate) {
+    let SIZE = buf.length;
+    let rms = 0;
+    for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+    rms = Math.sqrt(rms / SIZE);
+    if (rms < 0.015) return -1;
+
+    let r1 = 0, r2 = SIZE - 1, thres = 0.2;
+    for (let i = 0; i < SIZE / 2; i++) if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+    for (let i = 1; i < SIZE / 2; i++) if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+
+    buf = buf.slice(r1, r2);
+    SIZE = buf.length;
+    const c = new Array(SIZE).fill(0);
+    for (let i = 0; i < SIZE; i++) {
+        for (let j = 0; j < SIZE - i; j++) c[i] = c[i] + buf[j] * buf[j + i];
+    }
+
+    let d = 0;
+    while (c[d] > c[d + 1]) d++;
+    let maxval = -1, maxpos = -1;
+    for (let i = d; i < SIZE; i++) {
+        if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+    }
+    return sampleRate / maxpos;
+}
+
+function runTuner() {
+    const buf = new Float32Array(tunerAnalyser.fftSize);
+    tunerInterval = setInterval(() => {
+        tunerAnalyser.getFloatTimeDomainData(buf);
+        const pitch = autoCorrelate(buf, audioCtx.sampleRate);
+        if (pitch !== -1 && pitch > 60 && pitch < 1200) {
+            const refA4 = parseFloat(document.getElementById('tuner-ref').value);
+            const noteNum = 12 * (Math.log(pitch / refA4) / Math.log(2)) + 69;
+            const roundedNote = Math.round(noteNum);
+            const cents = Math.floor((noteNum - roundedNote) * 100);
+            const noteName = noteStrings[roundedNote % 12];
+            const octave = Math.floor(roundedNote / 12) - 1;
+
+            document.getElementById('tuner-note').textContent = `${noteName}${octave}`;
+            document.getElementById('tuner-freq').textContent = `${pitch.toFixed(1)} Hz`;
+            const pct = Math.max(5, Math.min(95, 50 + cents));
+            const needle = document.getElementById('tuner-needle');
+            needle.style.left = `${pct}%`;
+            needle.style.background = Math.abs(cents) <= 5 ? '#4ade80' : '#e09f3e';
+        }
+    }, 90);
+}
+
+// --- CARGA Y BÚSQUEDA DE PLAYLIST ---
+const supportedAudioExts = new Array('mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac');
 
 function processSelectedFiles(fileList) {
     const files = Array.from(fileList);
-    // Ordenar alfabéticamente para mantener el orden del álbum/carpeta
     files.sort((a, b) => a.name.localeCompare(b.name));
 
     let addedCount = 0;
@@ -157,34 +366,34 @@ function processSelectedFiles(fileList) {
         renderPlaylist();
         if (currentIndex === -1) loadTrack(0);
     } else {
-        alert('No se encontraron archivos de audio compatibles en la selección.');
+        alert('No se encontraron archivos de audio compatibles.');
     }
 }
 
-fileInput.addEventListener('change', (e) => {
-    processSelectedFiles(e.target.files);
-    e.target.value = ''; // Permite volver a cargar los mismos archivos si se desea
-});
+fileInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files); e.target.value = ''; });
+folderInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files); e.target.value = ''; });
 
-folderInput.addEventListener('change', (e) => {
-    processSelectedFiles(e.target.files);
-    e.target.value = '';
+document.getElementById('playlist-search').addEventListener('input', (e) => {
+    renderPlaylist(e.target.value.toLowerCase());
 });
 
 document.getElementById('btn-clear-list').addEventListener('click', () => {
     audio.pause();
     audio.src = '';
-    playlist = [];
+    playlist = new Array();
     currentIndex = -1;
     titleEl.textContent = 'Lista vacía. Carga música...';
     timeEl.textContent = '00:00';
     formatBadge.textContent = 'READY';
+    trackCountEl.textContent = '0';
     playlistEl.innerHTML = '<li class="empty-msg">Carga archivos o una carpeta completa de música</li>';
 });
 
-function renderPlaylist() {
+function renderPlaylist(filterText = '') {
     playlistEl.innerHTML = '';
+    trackCountEl.textContent = playlist.length;
     playlist.forEach((track, index) => {
+        if (filterText && !track.name.toLowerCase().includes(filterText)) return;
         const li = document.createElement('li');
         li.textContent = `${index + 1}. ${track.name}`;
         if (index === currentIndex) li.classList.add('playing');
@@ -193,21 +402,47 @@ function renderPlaylist() {
     });
 }
 
+// --- MEDIA SESSION API (PANTALLA DE BLOQUEO Y BLUETOOTH) ---
+function updateMediaSession(track) {
+    if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: track.name,
+            artist: 'Ethno Player Pro',
+            album: 'Colección Andina',
+            artwork: new Array({ src: '/icon-512.png', sizes: '512x512', type: 'image/png' })
+        });
+        navigator.mediaSession.setActionHandler('play', () => audio.play());
+        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+        navigator.mediaSession.setActionHandler('previoustrack', () => document.getElementById('btn-prev').click());
+        navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
+    }
+}
+
 function loadTrack(index) {
     if (index < 0 || index >= playlist.length) return;
     initAudioEngine();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    document.getElementById('btn-loop-clear').click();
 
     currentIndex = index;
     const track = playlist[currentIndex];
     audio.src = track.url;
     titleEl.textContent = `★ ${track.name} ★`;
     formatBadge.textContent = track.ext;
-    renderPlaylist();
+    renderPlaylist(document.getElementById('playlist-search').value.toLowerCase());
+    updateMediaSession(track);
+
+    if (crossfadeEnabled && gainNode) {
+        const targetVol = parseFloat(document.getElementById('volume-slider').value);
+        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + 2.0);
+    }
+
     audio.play();
 }
 
-// --- BOTONES DE TRANSPORTE ---
+// --- TRANSPORTE ---
 document.getElementById('btn-play').addEventListener('click', () => {
     if (playlist.length === 0) return fileInput.click();
     initAudioEngine();
@@ -216,12 +451,7 @@ document.getElementById('btn-play').addEventListener('click', () => {
 });
 
 document.getElementById('btn-pause').addEventListener('click', () => audio.pause());
-
-document.getElementById('btn-stop').addEventListener('click', () => {
-    audio.pause();
-    audio.currentTime = 0;
-});
-
+document.getElementById('btn-stop').addEventListener('click', () => { audio.pause(); audio.currentTime = 0; });
 document.getElementById('btn-next').addEventListener('click', playNext);
 document.getElementById('btn-prev').addEventListener('click', () => {
     let prev = currentIndex - 1;
@@ -231,84 +461,93 @@ document.getElementById('btn-prev').addEventListener('click', () => {
 
 function playNext() {
     if (playlist.length === 0) return;
-    let next = isShuffle 
-        ? Math.floor(Math.random() * playlist.length) 
-        : (currentIndex + 1) % playlist.length;
+    let next = isShuffle ? Math.floor(Math.random() * playlist.length) : (currentIndex + 1) % playlist.length;
     loadTrack(next);
 }
 
 audio.addEventListener('ended', () => {
-    if (isLoop) {
-        audio.currentTime = 0;
-        audio.play();
-    } else {
-        playNext();
-    }
+    if (isLoop) { audio.currentTime = 0; audio.play(); }
+    else { playNext(); }
 });
 
-document.getElementById('btn-loop').addEventListener('click', (e) => {
-    isLoop = !isLoop;
-    e.target.classList.toggle('active', isLoop);
-});
+document.getElementById('btn-loop').addEventListener('click', (e) => { isLoop = !isLoop; e.target.classList.toggle('active', isLoop); });
+document.getElementById('btn-shuffle').addEventListener('click', (e) => { isShuffle = !isShuffle; e.target.classList.toggle('active', isShuffle); });
 
-document.getElementById('btn-shuffle').addEventListener('click', (e) => {
-    isShuffle = !isShuffle;
-    e.target.classList.toggle('active', isShuffle);
-});
-
-// --- BARRA DE PROGRESO, VOLUMEN, BALANCE Y TEMAS ---
 audio.addEventListener('timeupdate', () => {
     if (!audio.duration) return;
-    seekBar.value = (audio.currentTime / audio.duration) * 100;
-    const mins = Math.floor(audio.currentTime / 60).toString().padStart(2, '0');
-    const secs = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
-    timeEl.textContent = `${mins}:${secs}`;
-});
 
-seekBar.addEventListener('input', () => {
-    if (audio.duration) {
-        audio.currentTime = (seekBar.value / 100) * audio.duration;
+    if (loopPointA !== null && loopPointB !== null && audio.currentTime >= loopPointB) {
+        audio.currentTime = loopPointA;
     }
+
+    if (crossfadeEnabled && !isLoop && audio.duration - audio.currentTime <= 3 && audio.duration > 6) {
+        playNext();
+        return;
+    }
+
+    seekBar.value = (audio.currentTime / audio.duration) * 100;
+    timeEl.textContent = formatTime(audio.currentTime);
 });
 
-document.getElementById('volume-slider').addEventListener('input', (e) => {
-    if (gainNode) gainNode.gain.value = parseFloat(e.target.value);
+seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
+document.getElementById('volume-slider').addEventListener('input', (e) => { if (gainNode) gainNode.gain.value = parseFloat(e.target.value); });
+document.getElementById('pan-slider').addEventListener('input', (e) => { if (panNode) panNode.pan.value = parseFloat(e.target.value); });
+document.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
+
+// --- VISUALIZADOR MULTIMODO ---
+document.getElementById('visualizer').addEventListener('click', () => {
+    visMode = (visMode + 1) % 3;
 });
 
-document.getElementById('pan-slider').addEventListener('input', (e) => {
-    if (panNode) panNode.pan.value = parseFloat(e.target.value);
-});
-
-document.getElementById('theme-selector').addEventListener('change', (e) => {
-    document.body.className = e.target.value;
-});
-
-// --- ANALIZADOR DE ESPECTRO VISUAL ---
 function drawVisualizer() {
     const canvas = document.getElementById('visualizer');
     const ctx = canvas.getContext('2d');
     const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
+    const freqData = new Uint8Array(bufferLength);
+    const waveData = new Uint8Array(bufferLength);
 
     function renderFrame() {
         requestAnimationFrame(renderFrame);
-        analyser.getByteFrequencyData(dataArray);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const barWidth = (canvas.width / bufferLength) * 1.5;
-        let x = 0;
-
-        for (let i = 0; i < bufferLength; i++) {
-            const barHeight = (dataArray[i] / 255) * canvas.height;
-            ctx.fillStyle = i % 2 === 0 ? '#e09f3e' : '#b8432e';
-            ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight);
-            x += barWidth;
+        if (visMode === 0) {
+            analyser.getByteFrequencyData(freqData);
+            const barWidth = (canvas.width / bufferLength) * 1.8;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (freqData[i] / 255) * canvas.height;
+                ctx.fillStyle = i % 2 === 0 ? '#e09f3e' : '#b8432e';
+                ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight);
+                x += barWidth;
+            }
+        } else if (visMode === 1) {
+            analyser.getByteTimeDomainData(waveData);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#f4d35e';
+            ctx.beginPath();
+            const sliceWidth = canvas.width / bufferLength;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+                const v = waveData[i] / 128.0;
+                const y = (v * canvas.height) / 2;
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                x += sliceWidth;
+            }
+            ctx.stroke();
+        } else {
+            analyser.getByteFrequencyData(freqData);
+            const avg = freqData.reduce((a, b) => a + b, 0) / bufferLength;
+            const level = Math.min(1, avg / 140);
+            ctx.fillStyle = '#2a6f97';
+            ctx.fillRect(4, 6, (canvas.width - 8) * level, 10);
+            ctx.fillStyle = level > 0.8 ? '#dc2626' : '#e09f3e';
+            ctx.fillRect(4, 20, (canvas.width - 8) * (level * 0.92), 10);
         }
     }
     renderFrame();
 }
 
-// --- SOPORTE DRAG & DROP (ARRASTRAR CARPETAS EN PC) ---
+// --- DRAG & DROP + TECLADO + PWA ---
 document.body.addEventListener('dragover', (e) => {
     e.preventDefault();
     document.body.classList.add('drag-over');
@@ -326,7 +565,6 @@ document.body.addEventListener('drop', (e) => {
     }
 });
 
-// --- ATAJOS DE TECLADO EN PC ---
 document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.code === 'Space') {

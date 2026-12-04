@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ethno Player - Audio Pro</title>
+    <title>Ethno Player Pro</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,11 +13,11 @@
     <!-- MÓDULO 1: REPRODUCTOR PRINCIPAL -->
     <section class="module main-deck">
         <div class="title-bar">
-            <span class="brand">◈ ETHNO PLAYER v1.0</span>
+            <span class="brand">◈ ETHNO PLAYER PRO</span>
             <select id="theme-selector" title="Cambiar Estilo Andino">
-                <option value="theme-aguayo">Estilo: Aguayo Nocturno</option>
-                <option value="theme-altiplano">Estilo: Sol del Altiplano</option>
-                <option value="theme-ceramica">Estilo: Cerámica Terracota</option>
+                <option value="theme-aguayo">Aguayo Nocturno</option>
+                <option value="theme-altiplano">Sol del Altiplano</option>
+                <option value="theme-ceramica">Cerámica Terracota</option>
             </select>
         </div>
 
@@ -25,12 +25,12 @@
             <div class="display-top">
                 <span id="time-display">00:00</span>
                 <div class="marquee-container">
-                    <span id="track-title">Carga un archivo de audio para comenzar...</span>
+                    <span id="track-title">Carga archivos o una carpeta para comenzar...</span>
                 </div>
             </div>
             <div class="display-bottom">
                 <span id="format-badge">READY</span>
-                <canvas id="visualizer"></canvas>
+                <canvas id="visualizer" title="Toca para cambiar modo visual"></canvas>
             </div>
         </div>
 
@@ -49,45 +49,91 @@
             <button id="btn-pause" title="Pausar">⏸</button>
             <button id="btn-stop" title="Detener">⏹</button>
             <button id="btn-next" title="Siguiente">⏭</button>
-            <button id="btn-loop" class="toggle-btn" title="Repetir">🔁</button>
+            <button id="btn-loop" class="toggle-btn" title="Repetir Pista">🔁</button>
             <button id="btn-shuffle" class="toggle-btn" title="Aleatorio">🔀</button>
+        </div>
+
+        <!-- HERRAMIENTAS DE MÚSICO: BUCLE A-B & AFINADOR -->
+        <div class="musician-bar">
+            <div class="ab-group">
+                <span>BUCLE:</span>
+                <button id="btn-loop-a" class="mini-btn" title="Marcar inicio A">A</button>
+                <button id="btn-loop-b" class="mini-btn" title="Marcar fin B">B</button>
+                <button id="btn-loop-clear" class="mini-btn" title="Borrar bucle">✕</button>
+                <span id="ab-status">--:--</span>
+            </div>
+            <button id="btn-tuner-toggle" class="mini-btn">🎸 AFINADOR</button>
+        </div>
+
+        <!-- PANEL DESPLEGABLE DEL AFINADOR CROMÁTICO -->
+        <div id="tuner-panel" class="tuner-box hidden">
+            <div class="tuner-header">
+                <span id="tuner-note">--</span>
+                <span id="tuner-freq">0.0 Hz</span>
+                <select id="tuner-ref">
+                    <option value="440">440 Hz</option>
+                    <option value="432">432 Hz</option>
+                </select>
+            </div>
+            <div class="tuner-meter">
+                <div id="tuner-needle"></div>
+            </div>
+            <div class="tuner-labels"><span>♭ Bemol</span><span>AFINADO</span><span>♯ Sostenido</span></div>
         </div>
     </section>
 
     <!-- MÓDULO 2: ECUALIZADOR GRÁFICO & EFECTOS DSP -->
     <section class="module eq-deck">
         <div class="title-bar">
-            <span>◈ ECUALIZADOR & DSP</span>
+            <span>◈ EQ & ESTUDIO DSP</span>
             <div class="eq-actions">
                 <button id="btn-eq-toggle" class="active-led">ON</button>
                 <select id="eq-presets">
                     <option value="flat">Plano (Flat)</option>
-                    <option value="andino">Andino (Charango & Quena)</option>
-                    <option value="bass">Bombo Legüero (Sub-Bass)</option>
+                    <option value="andino">Andino (Charango/Quena)</option>
+                    <option value="bass">Bombo Legüero</option>
                     <option value="rock">Rock / Guitarra</option>
-                    <option value="electronic">Electrónica / Club</option>
+                    <option value="electronic">Electrónica</option>
                     <option value="vocal">Voz / Podcast</option>
-                    <option value="cinema">Cine / Envolvente</option>
+                    <option value="custom">★ Mi Preset</option>
                 </select>
+                <button id="btn-save-eq" class="mini-btn" title="Guardar curva actual en Mi Preset">💾</button>
             </div>
         </div>
 
-        <div class="eq-sliders" id="eq-bands-container">
-            <!-- Generado dinámicamente por JS -->
-        </div>
+        <div class="eq-sliders" id="eq-bands-container"></div>
 
         <div class="dsp-effects">
-            <div class="fx-box">
-                <label>VELOCIDAD / PITCH: <span id="speed-val">1.0x</span></label>
-                <input type="range" id="speed-slider" min="0.5" max="1.5" step="0.05" value="1">
+            <div class="fx-row">
+                <div class="fx-box">
+                    <label>VELOCIDAD: <span id="speed-val">1.00x</span></label>
+                    <input type="range" id="speed-slider" min="0.5" max="1.5" step="0.05" value="1">
+                </div>
+                <div class="fx-box">
+                    <label>ECO MONTAÑA: <span id="echo-val">0%</span></label>
+                    <input type="range" id="echo-slider" min="0" max="0.6" step="0.05" value="0">
+                </div>
             </div>
-            <div class="fx-box">
-                <label>ECO DE MONTAÑA (DELAY)</label>
-                <input type="range" id="echo-slider" min="0" max="0.6" step="0.05" value="0">
+
+            <div class="fx-row">
+                <div class="fx-box">
+                    <label>REALCE GRAVES: <span id="bass-val">0dB</span></label>
+                    <input type="range" id="bass-boost-slider" min="0" max="15" step="1" value="0">
+                </div>
+                <div class="fx-box">
+                    <label>ACÚSTICA (REVERB)</label>
+                    <select id="reverb-select">
+                        <option value="none">Directo (Seco)</option>
+                        <option value="pena">Peña Acústica</option>
+                        <option value="templo">Templo de Piedra</option>
+                        <option value="valle">Valle Abierto</option>
+                    </select>
+                </div>
             </div>
-            <div class="fx-box">
-                <label>REALCE GRAVES (BASS BOOST)</label>
-                <input type="range" id="bass-boost-slider" min="0" max="15" step="1" value="0">
+
+            <div class="dsp-toggles">
+                <button id="btn-comp" class="toggle-btn">COMPRESOR: OFF</button>
+                <button id="btn-crossfade" class="toggle-btn">CROSSFADE: OFF</button>
             </div>
         </div>
     </section>
@@ -95,8 +141,8 @@
     <!-- MÓDULO 3: LISTA DE REPRODUCCIÓN (PLAYLIST) -->
     <section class="module playlist-deck">
         <div class="title-bar">
-            <span>◈ PLAYLIST</span>
-            <div style="display: flex; gap: 4px;">
+            <span>◈ PLAYLIST (<span id="track-count">0</span>)</span>
+            <div class="playlist-btns">
                 <label for="file-input" class="file-btn">+ ARCHIVOS</label>
                 <label for="folder-input" class="file-btn">+ CARPETA</label>
                 <button id="btn-clear-list" class="file-btn" title="Limpiar lista">🗑</button>
@@ -104,11 +150,13 @@
             <input type="file" id="file-input" multiple hidden>
             <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
         </div>
+
+        <input type="text" id="playlist-search" placeholder="🔍 Buscar canción en la lista...">
+
         <ul id="playlist-items">
             <li class="empty-msg">Carga archivos o una carpeta completa de música</li>
         </ul>
     </section>
-
 </div>
 
 <audio id="audio-core" crossorigin="anonymous"></audio>
