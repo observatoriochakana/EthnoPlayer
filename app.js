@@ -14,17 +14,17 @@ let eqEnabled = true;
 
 // --- MOTOR DE AUDIO WEB AUDIO API ---
 let audioCtx, source, gainNode, panNode, analyser, bassBoostNode, delayNode, feedbackNode;
-const frequencies =;
+const frequencies = new Array(60, 170, 310, 600, 1000, 3000, 6000, 12000);
 let filters = [];
 
 const eqPresets = {
-    flat:,
-    andino:     [4, 2, -1, 2, 4, 6, 5, 3],   // Realza maderas, vientos y cuerdas agudas
-    bass:       [9, 7, 4, 0, -1, 0, 1, 2],   // Bombo legüero profundo
-    rock:       [5, 3, -2, -3, -1, 3, 5, 6],
-    electronic: [7, 5, 1, -2, 0, 3, 6, 7],
-    vocal:      [-3, -2, 1, 5, 6, 4, 1, -1],
-    cinema:     [6, 4, 0, -2, 0, 2, 4, 6]
+    flat:       new Array(0, 0, 0, 0, 0, 0, 0, 0),
+    andino:     new Array(4, 2, -1, 2, 4, 6, 5, 3),
+    bass:       new Array(9, 7, 4, 0, -1, 0, 1, 2),
+    rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),
+    electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),
+    vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),
+    cinema:     new Array(6, 4, 0, -2, 0, 2, 4, 6)
 };
 
 function initAudioEngine() {
@@ -32,7 +32,6 @@ function initAudioEngine() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     source = audioCtx.createMediaElementSource(audio);
 
-    // Filtros EQ de 8 bandas
     filters = frequencies.map(freq => {
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'peaking';
@@ -42,19 +41,16 @@ function initAudioEngine() {
         return filter;
     });
 
-    // Conectar filtros en serie
     source.connect(filters[0]);
     for (let i = 0; i < filters.length - 1; i++) {
         filters[i].connect(filters[i + 1]);
     }
 
-    // Bass Boost (LowShelf)
     bassBoostNode = audioCtx.createBiquadFilter();
     bassBoostNode.type = 'lowshelf';
     bassBoostNode.frequency.value = 100;
     bassBoostNode.gain.value = 0;
 
-    // Eco de Montaña (Delay + Feedback)
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
     feedbackNode = audioCtx.createGain();
@@ -63,18 +59,15 @@ function initAudioEngine() {
     delayNode.connect(feedbackNode);
     feedbackNode.connect(delayNode);
 
-    // Balance Estéreo y Volumen Maestro
     panNode = audioCtx.createStereoPanner();
     gainNode = audioCtx.createGain();
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 64;
 
-    // Rutas de conexión
     const lastFilter = filters[filters.length - 1];
     lastFilter.connect(bassBoostNode);
     bassBoostNode.connect(panNode);
 
-    // Ruta paralela para el eco
     bassBoostNode.connect(delayNode);
     delayNode.connect(panNode);
 
@@ -104,7 +97,6 @@ frequencies.forEach((freq, idx) => {
     });
 });
 
-// Presets EQ
 document.getElementById('eq-presets').addEventListener('change', (e) => {
     const values = eqPresets[e.target.value];
     const sliders = eqContainer.querySelectorAll('input');
@@ -114,7 +106,6 @@ document.getElementById('eq-presets').addEventListener('change', (e) => {
     });
 });
 
-// Encender / Apagar EQ
 document.getElementById('btn-eq-toggle').addEventListener('click', (e) => {
     eqEnabled = !eqEnabled;
     e.target.classList.toggle('active-led', eqEnabled);
@@ -140,7 +131,7 @@ document.getElementById('bass-boost-slider').addEventListener('input', (e) => {
     if (bassBoostNode) bassBoostNode.gain.value = parseFloat(e.target.value);
 });
 
-// --- CARGA DE ARCHIVOS LOCALES Y DEL SERVIDOR ---
+// --- CARGA DE ARCHIVOS LOCALES ---
 fileInput.addEventListener('change', (e) => {
     const files = Array.from(e.target.files);
     files.forEach(file => {
@@ -154,9 +145,6 @@ fileInput.addEventListener('change', (e) => {
     renderPlaylist();
     if (currentIndex === -1 && playlist.length > 0) loadTrack(0);
 });
-
-// Cargar biblioteca del backend automáticamente si existe
-
 
 function renderPlaylist() {
     playlistEl.innerHTML = '';
@@ -283,16 +271,3 @@ function drawVisualizer() {
     }
     renderFrame();
 }
-
-// Asegúrate de que estas dos líneas tengan sus valores completos en app.js:
-const frequencies =;
-
-const eqPresets = {
-    flat:,
-    andino:     [4, 2, -1, 2, 4, 6, 5, 3],
-    bass:       [9, 7, 4, 0, -1, 0, 1, 2],
-    rock:       [5, 3, -2, -3, -1, 3, 5, 6],
-    electronic: [7, 5, 1, -2, 0, 3, 6, 7],
-    vocal:      [-3, -2, 1, 5, 6, 4, 1, -1],
-    cinema:     [6, 4, 0, -2, 0, 2, 4, 6]
-};
