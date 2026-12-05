@@ -1,27 +1,21 @@
-const CACHE_NAME = 'ethno-player-v4';
-const ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json'];
+const CACHE_NAME = 'ethno-player-v1';
+const ARCHIVOS = [
+    './',
+    './index.html',
+    './styles.css',
+    './app.js'
+];
 
 self.addEventListener('install', (e) => {
-    self.skipWaiting();
-    e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
-});
-
-self.addEventListener('activate', (e) => {
     e.waitUntil(
-        caches.keys().then((keys) =>
-            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-        )
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(ARCHIVOS))
     );
 });
 
 self.addEventListener('fetch', (e) => {
     e.respondWith(
-        fetch(e.request)
-            .then((res) => {
-                const copy = res.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
-                return res;
-            })
-            .catch(() => caches.match(e.request))
+        caches.match(e.request).then((respuesta) => {
+            return respuesta || fetch(e.request);
+        })
     );
 });

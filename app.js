@@ -14,7 +14,7 @@ let playlist = new Array();
 let currentIndex = -1;
 let isLoop = false;
 let isShuffle = false;
-let eqEnabled = true;
+let eqEnabled = false;
 let compressorEnabled = false;
 let crossfadeEnabled = false;
 let visMode = 0;
@@ -143,6 +143,9 @@ frequencies.forEach((freq, idx) => {
 });
 
 document.getElementById('eq-presets').addEventListener('change', (e) => {
+    if (!eqEnabled) {
+        document.getElementById('btn-eq-toggle').click();
+    }
     const values = eqPresets[e.target.value];
     const sliders = eqContainer.querySelectorAll('input');
     values.forEach((val, idx) => {
@@ -150,6 +153,7 @@ document.getElementById('eq-presets').addEventListener('change', (e) => {
         if (filters[idx] && eqEnabled) filters[idx].gain.value = val;
     });
 });
+
 
 document.getElementById('btn-save-eq').addEventListener('click', () => {
     const sliders = eqContainer.querySelectorAll('input');
@@ -352,9 +356,20 @@ function runTuner() {
 // --- CARGA Y BÚSQUEDA DE PLAYLIST ---
 const supportedAudioExts = new Array('mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac');
 
-function processSelectedFiles(fileList) {
+function processSelectedFiles(fileList, replaceList = false) {
     const files = Array.from(fileList);
-    files.sort((a, b) => a.name.localeCompare(b.name));
+    
+    files.sort((a, b) => {
+        const pathA = a.webkitRelativePath || a.name;
+        const pathB = b.webkitRelativePath || b.name;
+        return pathA.localeCompare(pathB, undefined, { numeric: true, sensitivity: 'base' });
+    });
+
+    if (replaceList) {
+        playlist.forEach(t => URL.revokeObjectURL(t.url));
+        playlist = [];
+        currentIndex = -1;
+    }
 
     let addedCount = 0;
     files.forEach(file => {
@@ -377,8 +392,8 @@ function processSelectedFiles(fileList) {
     }
 }
 
-fileInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files); e.target.value = ''; });
-folderInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files); e.target.value = ''; });
+fileInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files, false); e.target.value = ''; });
+folderInput.addEventListener('change', (e) => { processSelectedFiles(e.target.files, true); e.target.value = ''; });
 
 document.getElementById('playlist-search').addEventListener('input', (e) => {
     renderPlaylist(e.target.value.toLowerCase());
@@ -425,16 +440,20 @@ function updateMediaSession(track) {
     }
 }
 
-function loadTrack(index) {
+async function loadTrack(index) {
     if (index < 0 || index >= playlist.length) return;
     initAudioEngine();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+    }
 
     document.getElementById('btn-loop-clear').click();
 
     currentIndex = index;
     const track = playlist[currentIndex];
     audio.src = track.url;
+    audio.load();
+
     titleEl.textContent = `★ ${track.name} ★`;
     formatBadge.textContent = track.ext;
     renderPlaylist(document.getElementById('playlist-search').value.toLowerCase());
@@ -446,8 +465,22 @@ function loadTrack(index) {
         gainNode.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + 2.0);
     }
 
-    audio.play();
+    try {
+        await audio.play();
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'playing';
+        }
+    } catch (err) {
+        console.warn("El sistema pausó el inicio automático:", err);
+    }
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !audio.paused && audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+});
+
 
 // --- TRANSPORTE ---
 document.getElementById('btn-play').addEventListener('click', () => {
@@ -471,11 +504,6 @@ function playNext() {
     let next = isShuffle ? Math.floor(Math.random() * playlist.length) : (currentIndex + 1) % playlist.length;
     loadTrack(next);
 }
-
-audio.addEventListener('ended', () => {
-    if (isLoop) { audio.currentTime = 0; audio.play(); }
-    else { playNext(); }
-});
 
 document.getElementById('btn-loop').addEventListener('click', (e) => { isLoop = !isLoop; e.target.classList.toggle('active', isLoop); });
 document.getElementById('btn-shuffle').addEventListener('click', (e) => { isShuffle = !isShuffle; e.target.classList.toggle('active', isShuffle); });
