@@ -14,6 +14,7 @@ let playlist = new Array();
 let currentIndex = -1;
 let isLoop = false;
 let isShuffle = false;
+let playAllMode = false;
 let eqEnabled = false;
 let compressorEnabled = false;
 let crossfadeEnabled = false;
@@ -23,7 +24,7 @@ let loopPointA = null;
 let loopPointB = null;
 
 // --- MOTOR WEB AUDIO API ---
-let audioCtx, source, gainNode, panNode, analyser, bassBoostNode, delayNode, feedbackNode, compressorNode, convolverNode, reverbGainNode;
+let audioCtx, source, gainNode, panNode, analyser, bassBoostNode, delayNode, feedbackNode, delayWetGain, compressorNode, convolverNode, reverbGainNode;
 const frequencies = new Array(60, 170, 310, 600, 1000, 3000, 6000, 12000);
 let filters = new Array();
 
@@ -92,10 +93,17 @@ function initAudioEngine() {
 
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
+    
     feedbackNode = audioCtx.createGain();
     feedbackNode.gain.value = 0;
+    
+    delayWetGain = audioCtx.createGain();
+    delayWetGain.gain.value = 0; // Silencia el eco por completo al iniciar
+
     delayNode.connect(feedbackNode);
     feedbackNode.connect(delayNode);
+    delayNode.connect(delayWetGain);
+
 
     convolverNode = audioCtx.createConvolver();
     reverbGainNode = audioCtx.createGain();
@@ -112,7 +120,8 @@ function initAudioEngine() {
     bassBoostNode.connect(panNode);
 
     bassBoostNode.connect(delayNode);
-    delayNode.connect(panNode);
+    delayWetGain.connect(panNode); // Ahora pasa por la llave de paso silenciada
+
     bassBoostNode.connect(convolverNode);
     reverbGainNode.connect(panNode);
 
@@ -183,7 +192,10 @@ document.getElementById('speed-slider').addEventListener('input', (e) => {
 
 document.getElementById('echo-slider').addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
-    if (feedbackNode) feedbackNode.gain.value = val;
+    if (feedbackNode && delayWetGain) {
+        feedbackNode.gain.value = val;
+        delayWetGain.gain.value = val > 0 ? 0.5 : 0; // Si está en 0, apaga el eco por completo
+    }
     document.getElementById('echo-val').textContent = `${Math.round((val / 0.6) * 100)}%`;
 });
 
@@ -490,6 +502,22 @@ document.getElementById('btn-play').addEventListener('click', () => {
     audio.play();
 });
 
+document.getElementById('btn-play-all').addEventListener('click', (e) => {
+    if (playlist.length === 0) return fileInput.click();
+    playAllMode = !playAllMode;
+    e.target.classList.toggle('active', playAllMode);
+
+    if (playAllMode && audio.paused) {
+        initAudioEngine();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (currentIndex === -1) {
+            loadTrack(0);
+        } else {
+            audio.play();
+        }
+    }
+});
+
 document.getElementById('btn-pause').addEventListener('click', () => audio.pause());
 document.getElementById('btn-stop').addEventListener('click', () => { audio.pause(); audio.currentTime = 0; });
 document.getElementById('btn-next').addEventListener('click', playNext);
@@ -504,6 +532,20 @@ function playNext() {
     let next = isShuffle ? Math.floor(Math.random() * playlist.length) : (currentIndex + 1) % playlist.length;
     loadTrack(next);
 }
+
+audio.addEventListener('ended', () => {
+    if (isLoop) {
+        audio.currentTime = 0;
+        audio.play();
+    } else if (playAllMode) {
+        if (isShuffle || currentIndex + 1 < playlist.length) {
+            playNext();
+        } else {
+            playAllMode = false;
+            document.getElementById('btn-play-all').classList.remove('active');
+        }
+    }
+});
 
 document.getElementById('btn-loop').addEventListener('click', (e) => { isLoop = !isLoop; e.target.classList.toggle('active', isLoop); });
 document.getElementById('btn-shuffle').addEventListener('click', (e) => { isShuffle = !isShuffle; e.target.classList.toggle('active', isShuffle); });
