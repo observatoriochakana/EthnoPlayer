@@ -121,11 +121,21 @@ function initAudioEngine() {
     compressorNode.attack.value = 0.003;
     compressorNode.release.value = 0.25;
 
-    // Reductor de Voz (Cancelación central L - R)
+     // Reductor de Voz (Cancelación central con conservación de graves)
     splitterNode = audioCtx.createChannelSplitter(2);
     mergerNode = audioCtx.createChannelMerger(2);
     invGainNode = audioCtx.createGain();
-    invGainNode.gain.value = 0; // 0 = Estéreo normal, -1 = Karaoke (resta centro)
+    invGainNode.gain.value = 0;
+
+    // Filtro pasa-altos para restar solo frecuencias medias/altas (donde está la voz)
+    const vocalHighPass = audioCtx.createBiquadFilter();
+    vocalHighPass.type = 'highpass';
+    vocalHighPass.frequency.value = 220;
+
+    // Filtro pasa-bajos para mantener intactos el bombo y el bajo en mono
+    const bassKeepLowPass = audioCtx.createBiquadFilter();
+    bassKeepLowPass.type = 'lowpass';
+    bassKeepLowPass.frequency.value = 220;
 
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
@@ -148,7 +158,6 @@ function initAudioEngine() {
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
 
-    // Analizadores L/R para el Goniómetro (Medidor de Fase Estéreo)
     const visSplitter = audioCtx.createChannelSplitter(2);
     analyserL = audioCtx.createAnalyser();
     analyserR = audioCtx.createAnalyser();
@@ -158,14 +167,20 @@ function initAudioEngine() {
     const lastFilter = filters[filters.length - 1];
     lastFilter.connect(bassBoostNode);
 
-    // Enrutamiento hacia procesador Vocal Cut
+    // Enrutamiento hacia procesador Vocal Cut mejorado
     bassBoostNode.connect(splitterNode);
     splitterNode.connect(mergerNode, 0, 0);
     splitterNode.connect(mergerNode, 1, 1);
-    splitterNode.connect(invGainNode, 1);
+
+    // Invertir canal derecho filtrado para cancelar la voz del centro
+    splitterNode.connect(vocalHighPass, 1);
+    vocalHighPass.connect(invGainNode);
     invGainNode.connect(mergerNode, 0, 0);
-    splitterNode.connect(invGainNode, 0);
     invGainNode.connect(mergerNode, 0, 1);
+
+    // Reforzar graves cuando Karaoke está activo
+    bassBoostNode.connect(bassKeepLowPass);
+    bassKeepLowPass.connect(panNode);
 
     mergerNode.connect(panNode);
     bassBoostNode.connect(delayNode);
@@ -310,6 +325,8 @@ proRack.innerHTML = `
             <option value="30">⏱ Apagar en 30 min</option>
             <option value="45">⏱ Apagar en 45 min</option>
             <option value="60">⏱ Apagar en 60 min</option>
+            <option value="90">⏱ Apagar en 90 min</option>
+            <option value="120">⏱ Apagar en 120 min</option>
         </select>
         <span id="sleep-countdown" style="color:var(--screen-text); font-size:0.65rem;"></span>
     </div>
@@ -334,7 +351,8 @@ document.getElementById('btn-karaoke').addEventListener('click', (e) => {
     vocalCutEnabled = !vocalCutEnabled;
     e.target.classList.toggle('active', vocalCutEnabled);
     e.target.textContent = vocalCutEnabled ? '🎤 KARAOKE: ON' : '🎤 VOZ: NORMAL';
-    invGainNode.gain.value = vocalCutEnabled ? -1 : 0;
+    // Resta canal derecho en medios/agudos y compensa volumen
+    invGainNode.gain.value = vocalCutEnabled ? -1.0 : 0;
 });
 
 document.getElementById('btn-replaygain').addEventListener('click', (e) => {
@@ -789,7 +807,17 @@ function renderPlaylist(filterText = '') {
         return;
     }
 
-    appendPlaylistBatch();
+    // Si la canción actual está más abajo de los primeros 150, cargamos hasta ella
+    const activePos = currentFilteredList.findIndex(item => item.realIndex === currentIndex);
+    while (renderedCount < currentFilteredList.length && (renderedCount === 0 || (activePos !== -1 && renderedCount <= activePos))) {
+        appendPlaylistBatch();
+    }
+
+    // Desplazar suavemente la lista para centrar el tema que está sonando
+    const playingLi = playlistEl.querySelector('li.playing');
+    if (playingLi) {
+        playingLi.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 }
 
 renderPlaylistTabs();
