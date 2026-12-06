@@ -60,6 +60,28 @@ function createImpulseResponse(duration, decay) {
     return impulse;
 }
 
+let vocalCutEnabled = false;
+let autoGainEnabled = false;
+let splitterNode, mergerNode, invGainNode, normalizerNode, analyserL, analyserR;
+let pitchShiftSemitones = 0;
+let is432Hz = false;
+
+function updatePlaybackPitchAndSpeed() {
+    const baseSpeed = parseFloat(document.getElementById('speed-slider').value);
+    const freqRatio = is432Hz ? (432 / 440) : 1.0;
+    const semiRatio = Math.pow(2, pitchShiftSemitones / 12);
+    const totalPitchFactor = freqRatio * semiRatio;
+
+    if (totalPitchFactor === 1.0) {
+        audio.preservesPitch = true;
+        audio.playbackRate = baseSpeed;
+    } else {
+        // Desactiva preservesPitch para permitir afinación exacta en tiempo real
+        audio.preservesPitch = false;
+        audio.playbackRate = baseSpeed * totalPitchFactor;
+    }
+}
+
 function initAudioEngine() {
     if (audioCtx) return;
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -84,12 +106,26 @@ function initAudioEngine() {
     bassBoostNode.frequency.value = 100;
     bassBoostNode.gain.value = 0;
 
+    // Normalizador automático (ReplayGain / Nivelador dinámico)
+    normalizerNode = audioCtx.createDynamicsCompressor();
+    normalizerNode.threshold.value = -18;
+    normalizerNode.knee.value = 12;
+    normalizerNode.ratio.value = 4;
+    normalizerNode.attack.value = 0.05;
+    normalizerNode.release.value = 0.4;
+
     compressorNode = audioCtx.createDynamicsCompressor();
     compressorNode.threshold.value = -24;
     compressorNode.knee.value = 30;
     compressorNode.ratio.value = 12;
     compressorNode.attack.value = 0.003;
     compressorNode.release.value = 0.25;
+
+    // Reductor de Voz (Cancelación central L - R)
+    splitterNode = audioCtx.createChannelSplitter(2);
+    mergerNode = audioCtx.createChannelMerger(2);
+    invGainNode = audioCtx.createGain();
+    invGainNode.gain.value = 0; // 0 = Estéreo normal, -1 = Karaoke (resta centro)
 
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
@@ -110,11 +146,28 @@ function initAudioEngine() {
     panNode = audioCtx.createStereoPanner();
     gainNode = audioCtx.createGain();
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
+    analyser.fftSize = 256;
+
+    // Analizadores L/R para el Goniómetro (Medidor de Fase Estéreo)
+    const visSplitter = audioCtx.createChannelSplitter(2);
+    analyserL = audioCtx.createAnalyser();
+    analyserR = audioCtx.createAnalyser();
+    analyserL.fftSize = 256;
+    analyserR.fftSize = 256;
 
     const lastFilter = filters[filters.length - 1];
     lastFilter.connect(bassBoostNode);
-    bassBoostNode.connect(panNode);
+
+    // Enrutamiento hacia procesador Vocal Cut
+    bassBoostNode.connect(splitterNode);
+    splitterNode.connect(mergerNode, 0, 0);
+    splitterNode.connect(mergerNode, 1, 1);
+    splitterNode.connect(invGainNode, 1);
+    invGainNode.connect(mergerNode, 0, 0);
+    splitterNode.connect(invGainNode, 0);
+    invGainNode.connect(mergerNode, 0, 1);
+
+    mergerNode.connect(panNode);
     bassBoostNode.connect(delayNode);
     delayWetGain.connect(panNode);
     bassBoostNode.connect(convolverNode);
@@ -122,6 +175,9 @@ function initAudioEngine() {
 
     panNode.connect(gainNode);
     gainNode.connect(analyser);
+    gainNode.connect(visSplitter);
+    visSplitter.connect(analyserL, 0);
+    visSplitter.connect(analyserR, 1);
     analyser.connect(audioCtx.destination);
 
     drawVisualizer();
@@ -172,7 +228,7 @@ document.getElementById('btn-eq-toggle').addEventListener('click', (e) => {
 
 document.getElementById('speed-slider').addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
-    audio.playbackRate = val;
+    updatePlaybackPitchAndSpeed();
     document.getElementById('speed-val').textContent = `${val.toFixed(2)}x`;
 });
 
@@ -217,9 +273,9 @@ document.getElementById('btn-comp').addEventListener('click', (e) => {
     bassBoostNode.disconnect();
     if (compressorEnabled) {
         bassBoostNode.connect(compressorNode);
-        compressorNode.connect(panNode);
+        compressorNode.connect(splitterNode);
     } else {
-        bassBoostNode.connect(panNode);
+        bassBoostNode.connect(splitterNode);
     }
     bassBoostNode.connect(delayNode);
     bassBoostNode.connect(convolverNode);
@@ -229,6 +285,98 @@ document.getElementById('btn-crossfade').addEventListener('click', (e) => {
     crossfadeEnabled = !crossfadeEnabled;
     e.target.classList.toggle('active', crossfadeEnabled);
     e.target.textContent = `CROSSFADE: ${crossfadeEnabled ? 'ON' : 'OFF'}`;
+});
+
+// --- INYECCIÓN DE CONTROLES PRO EN PANEL DSP ---
+const dspContainer = document.querySelector('.dsp-effects');
+const proRack = document.createElement('div');
+proRack.style.cssText = 'display:flex; flex-direction:column; gap:6px; margin-top:4px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;';
+proRack.innerHTML = `
+    <div class="fx-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span>TONO: <b id="pitch-val">0 st</b></span>
+            <button id="btn-432hz" class="mini-btn" style="padding:1px 5px;">440 Hz</button>
+        </div>
+        <input type="range" id="pitch-slider" min="-6" max="6" step="1" value="0">
+    </div>
+    <div class="dsp-toggles">
+        <button id="btn-karaoke" class="toggle-btn">🎤 VOZ: NORMAL</button>
+        <button id="btn-replaygain" class="toggle-btn">🔊 NIVEL: OFF</button>
+    </div>
+    <div style="display:flex; gap:4px; align-items:center;">
+        <select id="sleep-timer-select" style="flex:1;">
+            <option value="0">⏱ Sleep Timer: OFF</option>
+            <option value="15">⏱ Apagar en 15 min</option>
+            <option value="30">⏱ Apagar en 30 min</option>
+            <option value="45">⏱ Apagar en 45 min</option>
+            <option value="60">⏱ Apagar en 60 min</option>
+        </select>
+        <span id="sleep-countdown" style="color:var(--screen-text); font-size:0.65rem;"></span>
+    </div>
+`;
+dspContainer.appendChild(proRack);
+
+document.getElementById('pitch-slider').addEventListener('input', (e) => {
+    pitchShiftSemitones = parseInt(e.target.value, 10);
+    document.getElementById('pitch-val').textContent = `${pitchShiftSemitones > 0 ? '+' : ''}${pitchShiftSemitones} st`;
+    updatePlaybackPitchAndSpeed();
+});
+
+document.getElementById('btn-432hz').addEventListener('click', (e) => {
+    is432Hz = !is432Hz;
+    e.target.classList.toggle('active', is432Hz);
+    e.target.textContent = is432Hz ? '432 Hz' : '440 Hz';
+    updatePlaybackPitchAndSpeed();
+});
+
+document.getElementById('btn-karaoke').addEventListener('click', (e) => {
+    if (!audioCtx) initAudioEngine();
+    vocalCutEnabled = !vocalCutEnabled;
+    e.target.classList.toggle('active', vocalCutEnabled);
+    e.target.textContent = vocalCutEnabled ? '🎤 KARAOKE: ON' : '🎤 VOZ: NORMAL';
+    invGainNode.gain.value = vocalCutEnabled ? -1 : 0;
+});
+
+document.getElementById('btn-replaygain').addEventListener('click', (e) => {
+    if (!audioCtx) initAudioEngine();
+    autoGainEnabled = !autoGainEnabled;
+    e.target.classList.toggle('active', autoGainEnabled);
+    e.target.textContent = autoGainEnabled ? '🔊 NIVEL: AUTO' : '🔊 NIVEL: OFF';
+
+    panNode.disconnect();
+    if (autoGainEnabled) {
+        panNode.connect(normalizerNode);
+        normalizerNode.connect(gainNode);
+    } else {
+        panNode.connect(gainNode);
+    }
+});
+
+// --- TEMPORIZADOR DE APAGADO CON FADE-OUT ---
+let sleepInterval = null;
+document.getElementById('sleep-timer-select').addEventListener('change', (e) => {
+    clearInterval(sleepInterval);
+    const mins = parseInt(e.target.value, 10);
+    const label = document.getElementById('sleep-countdown');
+    if (mins === 0) {
+        label.textContent = '';
+        return;
+    }
+    let secondsLeft = mins * 60;
+    sleepInterval = setInterval(() => {
+        secondsLeft--;
+        label.textContent = formatTime(secondsLeft);
+        if (secondsLeft <= 10 && gainNode && secondsLeft > 0) {
+            gainNode.gain.value = (secondsLeft / 10) * parseFloat(document.getElementById('volume-slider').value);
+        }
+        if (secondsLeft <= 0) {
+            clearInterval(sleepInterval);
+            audio.pause();
+            label.textContent = '💤';
+            e.target.value = '0';
+            if (gainNode) gainNode.gain.value = parseFloat(document.getElementById('volume-slider').value);
+        }
+    }, 1000);
 });
 
 // --- BUCLE A-B PARA MÚSICOS ---
@@ -424,6 +572,9 @@ async function loadFromDirectoryHandle(dirHandle, autoPlayFirst = false) {
     if (foundTracks.length > 0) {
         if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
         playlist = foundTracks;
+        fullLibrary = [...foundTracks];
+        activePlaylistTab = 'ALL';
+        renderPlaylistTabs();
         currentIndex = -1;
         renderPlaylist();
 
@@ -482,6 +633,9 @@ function processSelectedFiles(fileList, replaceList = false) {
     });
 
     if (addedCount > 0) {
+        fullLibrary = [...playlist];
+        activePlaylistTab = 'ALL';
+        renderPlaylistTabs();
         renderPlaylist();
         if (currentIndex === -1) loadTrack(0);
     } else {
@@ -502,6 +656,9 @@ document.getElementById('btn-clear-list').addEventListener('click', async () => 
     if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
     currentObjectUrl = null;
     playlist = new Array();
+    fullLibrary = new Array();
+    activePlaylistTab = 'ALL';
+    renderPlaylistTabs();
     currentIndex = -1;
     await clearSavedDirHandle();
     titleEl.textContent = 'Lista vacía. Carga música...';
@@ -511,7 +668,83 @@ document.getElementById('btn-clear-list').addEventListener('click', async () => 
     playlistEl.innerHTML = '<li class="empty-msg">Carga archivos o una carpeta completa de música</li>';
 });
 
-// --- RENDERIZADO PROGRESIVO (SOPORTA +10,000 CANCIONES SIN TRABARSE) ---
+// --- GUARDADO MASIVO DE PLAYLISTS ---
+let fullLibrary = new Array();
+let customPlaylists = JSON.parse(localStorage.getItem('ethno_playlists')) || {};
+let activePlaylistTab = 'ALL';
+
+const plBar = document.createElement('div');
+plBar.style.cssText = 'display:flex; gap:4px; overflow-x:auto; margin-bottom:6px; padding-bottom:2px;';
+const searchInputEl = document.getElementById('playlist-search');
+searchInputEl.parentNode.insertBefore(plBar, searchInputEl);
+
+function renderPlaylistTabs() {
+    plBar.innerHTML = '';
+
+    // Botón para guardar TODOS los temas actuales en una playlist de golpe
+    const btnSaveAll = document.createElement('button');
+    btnSaveAll.className = 'mini-btn';
+    btnSaveAll.style.borderColor = '#4ade80';
+    btnSaveAll.style.color = '#4ade80';
+    btnSaveAll.textContent = '💾 NUEVA PLAYLIST';
+    btnSaveAll.onclick = () => {
+        if (playlist.length === 0) return alert('Primero carga una carpeta o archivos de música.');
+        const name = prompt(`Guardar los ${playlist.length} temas cargados como Playlist:\n(Ej: Reggae, Funk, Andina, 70s)`);
+        if (name && name.trim()) {
+            const cleanName = name.trim();
+            customPlaylists[cleanName] = currentFilteredList.map(item => item.track.name);            localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+            switchPlaylistTab(cleanName);
+        }
+    };
+    plBar.appendChild(btnSaveAll);
+
+    // Pestaña con toda la biblioteca cargada
+    const btnAll = document.createElement('button');
+    btnAll.className = `mini-btn ${activePlaylistTab === 'ALL' ? 'active' : ''}`;
+    btnAll.textContent = `📚 TODO (${fullLibrary.length})`;
+    btnAll.onclick = () => switchPlaylistTab('ALL');
+    plBar.appendChild(btnAll);
+
+    // Pestañas de playlists guardadas
+    Object.keys(customPlaylists).forEach(plName => {
+        const btn = document.createElement('button');
+        btn.className = `mini-btn ${activePlaylistTab === plName ? 'active' : ''}`;
+        btn.textContent = `🎵 ${plName} (${customPlaylists[plName].length})`;
+        btn.onclick = () => switchPlaylistTab(plName);
+        plBar.appendChild(btn);
+    });
+
+    // Botón para borrar la playlist activa
+    if (activePlaylistTab !== 'ALL') {
+        const btnDel = document.createElement('button');
+        btnDel.className = 'mini-btn';
+        btnDel.style.borderColor = '#dc2626';
+        btnDel.style.color = '#dc2626';
+        btnDel.textContent = '🗑 BORRAR LISTA';
+        btnDel.onclick = () => {
+            if (confirm(`¿Seguro que quieres borrar la playlist "${activePlaylistTab}"?`)) {
+                delete customPlaylists[activePlaylistTab];
+                localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+                switchPlaylistTab('ALL');
+            }
+        };
+        plBar.appendChild(btnDel);
+    }
+}
+
+function switchPlaylistTab(tabName) {
+    activePlaylistTab = tabName;
+    if (tabName === 'ALL') {
+        playlist = [...fullLibrary];
+    } else {
+        const savedNames = customPlaylists[tabName] || new Array();
+        playlist = fullLibrary.filter(t => savedNames.includes(t.name));
+    }
+    renderPlaylistTabs();
+    renderPlaylist(searchInputEl.value.toLowerCase());
+}
+
+// --- RENDERIZADO PROGRESIVO (+10,000 TEMAS) ---
 let renderedCount = 0;
 let currentFilteredList = new Array();
 const PAGE_SIZE = 150;
@@ -535,9 +768,7 @@ function appendPlaylistBatch() {
 
 playlistEl.addEventListener('scroll', () => {
     if (playlistEl.scrollTop + playlistEl.clientHeight >= playlistEl.scrollHeight - 60) {
-        if (renderedCount < currentFilteredList.length) {
-            appendPlaylistBatch();
-        }
+        if (renderedCount < currentFilteredList.length) appendPlaylistBatch();
     }
 });
 
@@ -553,10 +784,16 @@ function renderPlaylist(filterText = '') {
         }
     });
 
+    if (currentFilteredList.length === 0 && activePlaylistTab !== 'ALL') {
+        playlistEl.innerHTML = `<li class="empty-msg">Conecta la carpeta raíz donde están estos archivos para reproducir "${activePlaylistTab}".</li>`;
+        return;
+    }
+
     appendPlaylistBatch();
 }
 
-// --- MEDIA SESSION API ---
+renderPlaylistTabs();
+
 function updateMediaSession(track) {
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -581,7 +818,6 @@ async function loadTrack(index, startTime = 0, autoPlay = true) {
     currentIndex = index;
     const track = playlist[currentIndex];
 
-    // Guardar última canción en memoria
     localStorage.setItem('ethno_last_track', track.name);
 
     if (currentObjectUrl) {
@@ -698,7 +934,7 @@ document.getElementById('volume-slider').addEventListener('input', (e) => { if (
 document.getElementById('pan-slider').addEventListener('input', (e) => { if (panNode) panNode.pan.value = parseFloat(e.target.value); });
 document.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
 
-document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 3; });
+document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 5; });
 
 function drawVisualizer() {
     const canvas = document.getElementById('visualizer');
@@ -706,12 +942,16 @@ function drawVisualizer() {
     const bufferLength = analyser.frequencyBinCount;
     const freqData = new Uint8Array(bufferLength);
     const waveData = new Uint8Array(bufferLength);
+    const leftData = new Uint8Array(bufferLength);
+    const rightData = new Uint8Array(bufferLength);
+    const peaks = new Array(32).fill(0);
 
     function renderFrame() {
         requestAnimationFrame(renderFrame);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (visMode === 0) {
+            // Modo 1: Barras clásicas
             analyser.getByteFrequencyData(freqData);
             const barWidth = (canvas.width / bufferLength) * 1.8;
             let x = 0;
@@ -722,6 +962,7 @@ function drawVisualizer() {
                 x += barWidth;
             }
         } else if (visMode === 1) {
+            // Modo 2: Osciloscopio
             analyser.getByteTimeDomainData(waveData);
             ctx.lineWidth = 2;
             ctx.strokeStyle = '#f4d35e';
@@ -735,7 +976,8 @@ function drawVisualizer() {
                 x += sliceWidth;
             }
             ctx.stroke();
-        } else {
+        } else if (visMode === 2) {
+            // Modo 3: Vúmetro estéreo
             analyser.getByteFrequencyData(freqData);
             const avg = freqData.reduce((a, b) => a + b, 0) / bufferLength;
             const level = Math.min(1, avg / 140);
@@ -743,6 +985,42 @@ function drawVisualizer() {
             ctx.fillRect(4, 6, (canvas.width - 8) * level, 10);
             ctx.fillStyle = level > 0.8 ? '#dc2626' : '#e09f3e';
             ctx.fillRect(4, 20, (canvas.width - 8) * (level * 0.92), 10);
+        } else if (visMode === 3) {
+            // Modo 4: Analizador de Espectro Logarítmico con picos de caída
+            analyser.getByteFrequencyData(freqData);
+            const numBands = 32;
+            const bandW = canvas.width / numBands;
+            for (let i = 0; i < numBands; i++) {
+                const logIdx = Math.floor(Math.pow(i / numBands, 1.8) * (bufferLength * 0.85));
+                const val = (freqData[logIdx] / 255) * canvas.height;
+                if (val > peaks[i]) peaks[i] = val;
+                else peaks[i] = Math.max(0, peaks[i] - 0.6);
+
+                ctx.fillStyle = '#2a6f97';
+                ctx.fillRect(i * bandW + 1, canvas.height - val, bandW - 2, val);
+                ctx.fillStyle = '#f4d35e';
+                ctx.fillRect(i * bandW + 1, canvas.height - peaks[i] - 2, bandW - 2, 2);
+            }
+        } else {
+            // Modo 5: Medidor de Fase Estéreo (Goniómetro)
+            analyserL.getByteTimeDomainData(leftData);
+            analyserR.getByteTimeDomainData(rightData);
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.beginPath();
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+            ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+            ctx.stroke();
+
+            ctx.fillStyle = '#4ade80';
+            for (let i = 0; i < bufferLength; i += 2) {
+                const l = (leftData[i] - 128) / 128;
+                const r = (rightData[i] - 128) / 128;
+                const x = cx + (l - r) * (cx * 0.85);
+                const y = cy - (l + r) * (cy * 0.85);
+                ctx.fillRect(x, y, 2, 2);
+            }
         }
     }
     renderFrame();
