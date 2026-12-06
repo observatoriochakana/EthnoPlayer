@@ -508,147 +508,88 @@ input::placeholder {
 }
 
 /* =========================================================
-   ESTÉTICA ARTESANAL ANDINA: AGUAYO, RELIEVE 3D Y GRECAS
+   CHASIS TALLADO EN MADERA OSCURA Y CHAKANAS EN ESQUINAS
    ========================================================= */
 
-/* 1. Marco exterior con trama textil estilo Aguayo */
-.player-wrapper,
-body > div:first-of-type {
-    border-radius: 18px !important;
-    padding: 8px !important;
-    background: 
-        repeating-linear-gradient(
-            90deg,
-            #9e2a2b 0px, #9e2a2b 6px,
-            #e09f3e 6px, #e09f3e 10px,
-            #1d3557 10px, #1d3557 16px,
-            #2a9d8f 16px, #2a9d8f 20px,
-            #540b0e 20px, #540b0e 26px
-        ) !important;
+/* 1. Marco principal sobrio de madera oscura tallada (sin rayas multicolores) */
+.winamp-rack {
+    position: relative !important;
+    border-radius: 16px !important;
+    padding: 18px !important;
+    background: linear-gradient(145deg, #2a1d17 0%, #170f0c 50%, #221611 100%) !important;
+    border: 2px solid #8c5a2b !important;
     box-shadow: 
-        0 14px 35px rgba(0, 0, 0, 0.85),
-        inset 0 1px 2px rgba(255, 230, 180, 0.4) !important;
+        0 18px 40px rgba(0, 0, 0, 0.9),
+        inset 0 2px 3px rgba(255, 210, 140, 0.25),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.85) !important;
 }
 
-/* 2. Módulos internos con textura de madera oscura / piedra volcánica y bordes suaves */
-.main-deck,
-.eq-rack,
-.playlist-rack,
+/* 2. Módulos internos con efecto bajo-relieve tallado (biselado profundo) */
+.module,
 section {
-    border-radius: 14px !important;
-    border: 1.5px solid rgba(224, 159, 62, 0.45) !important;
-    background: 
-        radial-gradient(circle at top left, rgba(224, 159, 62, 0.08), transparent 60%),
-        linear-gradient(180deg, #231915 0%, #16100d 100%) !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #593a22 !important;
+    background: linear-gradient(180deg, #1d1410 0%, #120c09 100%) !important;
     box-shadow: 
-        0 6px 16px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 225, 175, 0.15) !important;
-    position: relative;
-    overflow: hidden;
+        inset 0 3px 8px rgba(0, 0, 0, 0.9),
+        inset 0 -1px 1px rgba(255, 200, 130, 0.15),
+        0 2px 4px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* 3. Guarda geométrica andina (cinta decorativa) en la parte superior de cada módulo */
+/* Quitamos la línea punteada inferior anterior */
 .main-deck::after,
 .eq-rack::after,
 .playlist-rack::after,
 section::after {
-    content: "";
-    display: block;
-    height: 4px;
-    width: 100%;
-    margin-top: 8px;
-    border-radius: 2px;
-    background: repeating-linear-gradient(
-        90deg,
-        #e09f3e 0px, #e09f3e 8px,
-        #b8432e 8px, #b8432e 16px,
-        #2a9d8f 16px, #2a9d8f 24px,
-        transparent 24px, transparent 28px
-    );
-    opacity: 0.85;
+    display: none !important;
 }
 
-/* 4. Cabeceras redondeadas y cálidas */
-.deck-header,
-.rack-header {
-    border-radius: 10px !important;
-    padding: 6px 10px !important;
-    background: linear-gradient(90deg, #8c2d19 0%, #b8432e 45%, #1d4e5f 100%) !important;
-    border: 1px solid rgba(255, 214, 130, 0.35) !important;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+/* 3. Chakanas talladas en bronce/oro en las 4 esquinas */
+.chakana-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    z-index: 20;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
 }
+.chakana-tl { top: 4px; left: 4px; }
+.chakana-tr { top: 4px; right: 4px; }
+.chakana-bl { bottom: 4px; left: 4px; }
+.chakana-br { bottom: 4px; right: 4px; }
 
-/* 5. Pantalla LCD biselada con efecto cristal hundido */
-.lcd-screen,
-.display-box {
-    border-radius: 12px !important;
-    border: 2px solid #5c4033 !important;
-    background: linear-gradient(180deg, #0b0e0c 0%, #131814 100%) !important;
-    box-shadow: 
-        inset 0 4px 12px rgba(0, 0, 0, 0.95),
-        inset 0 0 18px rgba(74, 222, 128, 0.08),
-        0 1px 0 rgba(255, 215, 150, 0.2) !important;
-}
-
-/* 6. Cajas de efectos y selectores con esquinas orgánicas */
-.fx-box,
-select,
-input[type="text"],
-#playlist-items {
-    border-radius: 10px !important;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6) !important;
-}
-
-/* 7. Botones táctiles 3D con sensación física al presionar */
+/* 4. Botones tallados con relieve y pestañas de playlist legibles */
 .transport-controls button,
 .ab-loop-bar button,
 .toggle-btn,
 .mini-btn,
 .file-btn {
-    border-radius: 9px !important;
-    background: linear-gradient(180deg, #3b2c25 0%, #241a15 100%) !important;
-    border: 1px solid rgba(224, 159, 62, 0.45) !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #36271f 0%, #1f1611 100%) !important;
+    border: 1px solid #7a5230 !important;
+    color: #fff8eb !important;
     box-shadow: 
-        0 3px 0 #120c09,
-        0 4px 8px rgba(0, 0, 0, 0.6),
-        inset 0 1px 0 rgba(255, 235, 200, 0.2) !important;
-    transition: transform 0.08s ease, box-shadow 0.08s ease !important;
+        0 3px 0 #0d0806,
+        inset 0 1px 0 rgba(255, 220, 170, 0.25) !important;
 }
 
-.transport-controls button:active,
-.ab-loop-bar button:active,
-.toggle-btn:active,
-.mini-btn:active {
-    transform: translateY(2px) !important;
+/* Pestaña activa (como "TODO") con alto contraste para que nunca se vea oscura */
+.mini-btn.active,
+.toggle-btn.active,
+.active-led {
+    background: linear-gradient(180deg, #f4a261 0%, #d97724 100%) !important;
+    color: #140c07 !important;
+    font-weight: 800 !important;
+    border-color: #ffd166 !important;
+    text-shadow: none !important;
+}
+
+/* 5. Pantalla LCD hundida en el tallado */
+.display-screen {
+    border-radius: 10px !important;
+    border: 2px solid #4a321f !important;
+    background: #0a0d0b !important;
     box-shadow: 
-        0 1px 0 #120c09,
-        0 2px 4px rgba(0, 0, 0, 0.6) !important;
+        inset 0 5px 12px rgba(0, 0, 0, 0.98),
+        0 1px 0 rgba(255, 210, 150, 0.18) !important;
 }
-
-/* 8. Perillas / Deslizadores (Thumbs) dorados estilo consola analógica */
-input[type="range"]::-webkit-slider-thumb {
-    border-radius: 50% !important;
-    background: radial-gradient(circle at 35% 35%, #ffe19c, #d98a2b) !important;
-    border: 2px solid #3d2516 !important;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85) !important;
-}
-
-input[type="range"]::-moz-range-thumb {
-    border-radius: 50% !important;
-    background: radial-gradient(circle at 35% 35%, #ffe19c, #d98a2b) !important;
-    border: 2px solid #3d2516 !important;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85) !important;
-}
-
-/* 9. Elementos de la playlist suavizados */
-#playlist-items li {
-    border-radius: 6px !important;
-    margin: 2px 4px !important;
-    padding: 6px 8px !important;
-}
-
-/* --- MODO ATRIL / ESCENARIO --- */
-body.stage-mode .eq-rack { display: none !important; }
-body.stage-mode #track-title { font-size: 1.35rem !important; }
-body.stage-mode .transport-controls button { padding: 14px 18px !important; font-size: 1.2rem !important; }
-body.stage-mode #playlist-items li { font-size: 1.05rem !important; padding: 10px !important; }

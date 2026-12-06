@@ -202,7 +202,6 @@ function initAudioEngine() {
     panNode.connect(normalizerNode);
     normalizerNode.connect(gainNode);
     gainNode.connect(masterLimiter);
-    gainNode.connect(masterLimiter);
     masterLimiter.connect(analyser);
     masterLimiter.connect(visSplitter);
     visSplitter.connect(analyserL, 0);
@@ -330,7 +329,7 @@ proRack.innerHTML = `
     </div>
     <div class="dsp-toggles">
         <button id="btn-karaoke" class="toggle-btn">🎤 VOZ: NORMAL</button>
-        <button id="btn-replaygain" class="toggle-btn">🔊 NIVEL: OFF</button>
+        <button id="btn-replaygain" class="toggle-btn active">🔊 NIVEL: AUTO</button>
     </div>
     <div style="display:flex; gap:4px; align-items:center;">
         <select id="sleep-timer-select" style="flex:1;">
@@ -1114,13 +1113,20 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// --- CHAKANA ANDINA EN CABECERAS Y PANTALLA ACTIVA (WAKE LOCK) ---
-document.querySelectorAll('.deck-header, .rack-header').forEach(header => {
-    const chakana = document.createElement('span');
-    chakana.textContent = ' ❖ ';
-    chakana.style.cssText = 'color: #ffd166; font-size: 0.9rem; margin-right: 4px; text-shadow: 0 0 6px rgba(255, 209, 102, 0.7);';
-    header.prepend(chakana);
-});
+// --- CHAKANAS TALLADAS EN LAS 4 ESQUINAS DEL MARCO ---
+const containerEl = document.querySelector('.winamp-rack') || document.body.firstElementChild;
+if (containerEl) {
+    const chakanaSvg = `
+        <svg viewBox="0 0 24 24" fill="#d99b38" stroke="#4a2e16" stroke-width="1">
+            <path d="M9 1h6v4h4v4h4v6h-4v4h-4v4H9v-4H5v-4H1V9h4V5h4V1zm3 8a3 3 0 100 6 3 3 0 000-6z"/>
+        </svg>`;
+    ['tl', 'tr', 'bl', 'br'].forEach(pos => {
+        const corner = document.createElement('div');
+        corner.className = `chakana-corner chakana-${pos}`;
+        corner.innerHTML = chakanaSvg;
+        containerEl.appendChild(corner);
+    });
+}
 
 let wakeLock = null;
 async function requestWakeLock() {
