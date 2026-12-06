@@ -365,20 +365,66 @@ function runTuner() {
     }, 90);
 }
 
-// --- CARGA Y BÚSQUEDA DE PLAYLIST ---
+// --- CARGA Y BÚSQUEDA DE PLAYLIST (STREAMING DIRECTO) ---
 const supportedAudioExts = new Array('mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac');
+let currentObjectUrl = null; // Solo mantenemos 1 URL en memoria a la vez
 
+// Escaneo ultrarrápido de carpetas nativas sin leer el peso de los archivos
+async function scanDirectoryHandle(dirHandle, path = '') {
+    const entries = [];
+    for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file') {
+            const ext = entry.name.split('.').pop().toLowerCase();
+            if (supportedAudioExts.includes(ext)) {
+                entries.push({
+                    name: entry.name.replace(/\.[^/.]+$/, ""),
+                    handle: entry, // Guardamos el puntero directo al disco, NO el archivo
+                    ext: ext.toUpperCase(),
+                    sortPath: path + entry.name
+                });
+            }
+        } else if (entry.kind === 'directory') {
+            const subEntries = await scanDirectoryHandle(entry, `${path}${entry.name}/`);
+            entries.push(...subEntries);
+        }
+    }
+    return entries;
+}
+
+// Botón + CARPETA con acceso directo al sistema de archivos
+document.querySelector('label[for="folder-input"]')?.addEventListener('click', async (e) => {
+    if ('showDirectoryPicker' in window) {
+        e.preventDefault(); // Evita que el navegador copie archivos a caché
+        try {
+            const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+            titleEl.textContent = 'Escaneando carpeta...';
+            
+            const foundTracks = await scanDirectoryHandle(dirHandle);
+            foundTracks.sort((a, b) => a.sortPath.localeCompare(b.sortPath, undefined, { numeric: true, sensitivity: 'base' }));
+
+            if (foundTracks.length > 0) {
+                if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+                playlist = foundTracks;
+                currentIndex = -1;
+                renderPlaylist();
+                loadTrack(0);
+            } else {
+                alert('No se encontraron audios compatibles en la carpeta.');
+                titleEl.textContent = 'Lista vacía. Carga música...';
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') console.warn('Fallback a input tradicional:', err);
+        }
+    }
+});
+
+// Fallback para navegadores sin File System Access (iOS Safari / Firefox)
 function processSelectedFiles(fileList, replaceList = false) {
     const files = Array.from(fileList);
-    
-    files.sort((a, b) => {
-        const pathA = a.webkitRelativePath || a.name;
-        const pathB = b.webkitRelativePath || b.name;
-        return pathA.localeCompare(pathB, undefined, { numeric: true, sensitivity: 'base' });
-    });
+    files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
     if (replaceList) {
-        playlist.forEach(t => URL.revokeObjectURL(t.url));
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
         playlist = [];
         currentIndex = -1;
     }
@@ -389,7 +435,7 @@ function processSelectedFiles(fileList, replaceList = false) {
         if (file.type.startsWith('audio/') || supportedAudioExts.includes(ext)) {
             playlist.push({
                 name: file.name.replace(/\.[^/.]+$/, ""),
-                url: URL.createObjectURL(file),
+                fileRef: file, // Guardamos referencia ligera sin crear Blob URL todavía
                 ext: ext.toUpperCase()
             });
             addedCount++;
@@ -414,7 +460,9 @@ document.getElementById('playlist-search').addEventListener('input', (e) => {
 document.getElementById('btn-clear-list').addEventListener('click', () => {
     audio.pause();
     audio.src = '';
-    playlist = new Array();
+    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = null;
+    playlist = [];
     currentIndex = -1;
     titleEl.textContent = 'Lista vacía. Carga música...';
     timeEl.textContent = '00:00';
@@ -426,14 +474,18 @@ document.getElementById('btn-clear-list').addEventListener('click', () => {
 function renderPlaylist(filterText = '') {
     playlistEl.innerHTML = '';
     trackCountEl.textContent = playlist.length;
+    
+    // DocumentFragment evita redibujar el DOM mil veces seguidas
+    const fragment = document.createDocumentFragment();
     playlist.forEach((track, index) => {
         if (filterText && !track.name.toLowerCase().includes(filterText)) return;
         const li = document.createElement('li');
         li.textContent = `${index + 1}. ${track.name}`;
         if (index === currentIndex) li.classList.add('playing');
         li.addEventListener('click', () => loadTrack(index));
-        playlistEl.appendChild(li);
+        fragment.appendChild(li);
     });
+    playlistEl.appendChild(fragment);
 }
 
 // --- MEDIA SESSION API (PANTALLA DE BLOQUEO Y BLUETOOTH) ---
@@ -463,7 +515,21 @@ async function loadTrack(index) {
 
     currentIndex = index;
     const track = playlist[currentIndex];
-    audio.src = track.url;
+
+    // Liberar memoria de la pista anterior
+    if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+    }
+
+    // Obtener el archivo real solo en este momento
+    let fileObj = track.fileRef;
+    if (track.handle) {
+        fileObj = await track.handle.getFile();
+    }
+
+    currentObjectUrl = URL.createObjectURL(fileObj);
+    audio.src = currentObjectUrl;
     audio.load();
 
     titleEl.textContent = `★ ${track.name} ★`;
