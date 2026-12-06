@@ -61,7 +61,7 @@ function createImpulseResponse(duration, decay) {
 }
 
 let vocalCutEnabled = false;
-let autoGainEnabled = false;
+let autoGainEnabled = true;
 let splitterNode, mergerNode, invGainNode, normalizerNode, analyserL, analyserR;
 let pitchShiftSemitones = 0;
 let is432Hz = false;
@@ -198,8 +198,10 @@ function initAudioEngine() {
     bassBoostNode.connect(convolverNode);
     reverbGainNode.connect(panNode);
 
-    // Cadena final protegida por Limitador Maestro
-    panNode.connect(gainNode);
+    // Cadena final protegida por Limitador Maestro + Normalizador activo por defecto
+    panNode.connect(normalizerNode);
+    normalizerNode.connect(gainNode);
+    gainNode.connect(masterLimiter);
     gainNode.connect(masterLimiter);
     masterLimiter.connect(analyser);
     masterLimiter.connect(visSplitter);
