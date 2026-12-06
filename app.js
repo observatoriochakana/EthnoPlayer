@@ -1114,6 +1114,118 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+// --- CHAKANA ANDINA EN CABECERAS Y PANTALLA ACTIVA (WAKE LOCK) ---
+document.querySelectorAll('.deck-header, .rack-header').forEach(header => {
+    const chakana = document.createElement('span');
+    chakana.textContent = ' ❖ ';
+    chakana.style.cssText = 'color: #ffd166; font-size: 0.9rem; margin-right: 4px; text-shadow: 0 0 6px rgba(255, 209, 102, 0.7);';
+    header.prepend(chakana);
+});
+
+let wakeLock = null;
+async function requestWakeLock() {
+    try {
+        if ('wakeLock' in navigator && !audio.paused) {
+            wakeLock = await navigator.wakeLock.request('screen');
+        }
+    } catch {}
+}
+
+audio.addEventListener('play', requestWakeLock);
+audio.addEventListener('pause', () => { if (wakeLock) { wakeLock.release(); wakeLock = null; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !audio.paused) requestWakeLock(); });
+
+// --- DETECTOR DE BPM Y METRÓNOMO DE MADERA ---
+let metronomeActive = false;
+let metronomeTimer = null;
+let detectedBpm = 120;
+
+const bpmBox = document.createElement('div');
+bpmBox.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.15);';
+bpmBox.innerHTML = `
+    <span style="font-size:0.75rem;">🥁 TEMPO: <b id="bpm-display">-- BPM</b></span>
+    <div style="display:flex; gap:4px;">
+        <button id="btn-detect-bpm" class="mini-btn">MEDIR BPM</button>
+        <button id="btn-metronome" class="mini-btn">⏱ METRÓNOMO: OFF</button>
+    </div>
+`;
+document.querySelector('.dsp-effects').appendChild(bpmBox);
+
+function playWoodblockClick() {
+    if (!audioCtx) initAudioEngine();
+    const osc = audioCtx.createOscillator();
+    const clickGain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(320, audioCtx.currentTime + 0.04);
+
+    clickGain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+
+    osc.connect(clickGain);
+    clickGain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+}
+
+document.getElementById('btn-detect-bpm').addEventListener('click', () => {
+    if (!analyser || audio.paused) return alert('Reproduce una canción primero para medir su tempo.');
+    const btn = document.getElementById('btn-detect-bpm');
+    btn.textContent = 'MIDIENDO...';
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const peaks = [];
+    const start = performance.now();
+
+    const scan = setInterval(() => {
+        analyser.getByteFrequencyData(data);
+        // Suma energía de graves (bombo/bajo)
+        const bassEnergy = (data[0] + data[1] + data[2] + data[3]) / 4;
+        if (bassEnergy > 185) {
+            const now = performance.now();
+            if (peaks.length === 0 || now - peaks[peaks.length - 1] > 280) {
+                peaks.push(now);
+            }
+        }
+        if (performance.now() - start >= 3500) {
+            clearInterval(scan);
+            btn.textContent = 'MEDIR BPM';
+            if (peaks.length >= 3) {
+                const intervals = [];
+                for (let i = 1; i < peaks.length; i++) intervals.push(peaks[i] - peaks[i - 1]);
+                const avgMs = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+                let bpm = Math.round(60000 / avgMs);
+                while (bpm < 70) bpm *= 2;
+                while (bpm > 175) bpm = Math.round(bpm / 2);
+                detectedBpm = bpm;
+                document.getElementById('bpm-display').textContent = `${detectedBpm} BPM`;
+                if (metronomeActive) restartMetronome();
+            } else {
+                document.getElementById('bpm-display').textContent = '120 BPM';
+            }
+        }
+    }, 25);
+});
+
+function restartMetronome() {
+    clearInterval(metronomeTimer);
+    if (!metronomeActive) return;
+    const speedFactor = audio.playbackRate || 1;
+    const intervalMs = (60 / (detectedBpm * speedFactor)) * 1000;
+    playWoodblockClick();
+    metronomeTimer = setInterval(playWoodblockClick, intervalMs);
+}
+
+document.getElementById('btn-metronome').addEventListener('click', (e) => {
+    metronomeActive = !metronomeActive;
+    e.target.classList.toggle('active', metronomeActive);
+    e.target.textContent = metronomeActive ? '⏱ METRÓNOMO: ON' : '⏱ METRÓNOMO: OFF';
+    if (metronomeActive) {
+        restartMetronome();
+    } else {
+        clearInterval(metronomeTimer);
+    }
+});
+
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
