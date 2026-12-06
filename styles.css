@@ -438,3 +438,71 @@ button:active {
     select, .file-btn, .mini-btn { font-size: 0.6rem; padding: 3px 4px; }
     .transport-controls button { font-size: 0.8rem; padding: 6px 0; }
 }
+
+/* --- MEJORA DE ALTO CONTRASTE Y LEGIBILIDAD --- */
+body,
+.fx-box span,
+.eq-band span,
+.transport-controls,
+.ab-loop-bar,
+.volume-balance label,
+.dsp-toggles button,
+.mini-btn,
+select,
+input[type="text"] {
+    color: #fff8eb !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Números y valores destacados en dorado brillante */
+.fx-box b,
+#speed-val,
+#echo-val,
+#bass-val,
+#pitch-val,
+#ab-status {
+    color: #ffd166 !important;
+    font-weight: 700;
+}
+
+/* Cajas, menús desplegables y buscador más nítidos */
+select,
+input[type="text"],
+.fx-box,
+.toggle-btn,
+.mini-btn {
+    background-color: rgba(18, 14, 12, 0.88) !important;
+    border: 1px solid rgba(255, 225, 175, 0.35) !important;
+}
+
+/* Texto de ayuda (placeholder) del buscador más visible */
+input::placeholder {
+    color: #d6cbb8 !important;
+    opacity: 1;
+}
+
+/* Canciones en la playlist con lectura clara */
+#playlist-items li {
+    color: #f5efe6 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-weight: 500;
+}
+
+/* Canción activa resaltada con máximo contraste */
+#playlist-items li.playing {
+    color: #1a120b !important;
+    background-color: #f4a261 !important;
+    font-weight: 800;
+    text-shadow: none !important;
+}
+
+/* Botones encendidos (ON / Activos) bien diferenciados */
+.toggle-btn.active,
+.mini-btn.active,
+.active-led {
+    background-color: #e09f3e !important;
+    color: #140e0a !important;
+    font-weight: 800 !important;
+    text-shadow: none !important;
+    border-color: #ffd166 !important;
+}
