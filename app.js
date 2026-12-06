@@ -106,13 +106,26 @@ function initAudioEngine() {
     bassBoostNode.frequency.value = 100;
     bassBoostNode.gain.value = 0;
 
-    // Normalizador automático (ReplayGain / Nivelador dinámico)
+    // Normalizador automático (ReplayGain / Nivelador dinámico suave)
     normalizerNode = audioCtx.createDynamicsCompressor();
-    normalizerNode.threshold.value = -18;
-    normalizerNode.knee.value = 12;
-    normalizerNode.ratio.value = 4;
-    normalizerNode.attack.value = 0.05;
-    normalizerNode.release.value = 0.4;
+    normalizerNode.threshold.value = -20;
+    normalizerNode.knee.value = 18;
+    normalizerNode.ratio.value = 3.5;
+    normalizerNode.attack.value = 0.08;
+    normalizerNode.release.value = 0.5;
+
+    // Limitador Maestro Anti-Saturación (Brickwall Limiter final)
+    const masterLimiter = audioCtx.createDynamicsCompressor();
+    masterLimiter.threshold.value = -1.0;
+    masterLimiter.knee.value = 0.0;
+    masterLimiter.ratio.value = 20.0;
+    masterLimiter.attack.value = 0.001;
+    masterLimiter.release.value = 0.12;
+
+    // Filtro subsónico (limpia bajos que saturan parlantes sin perder cuerpo)
+    const subsonicFilter = audioCtx.createBiquadFilter();
+    subsonicFilter.type = 'highpass';
+    subsonicFilter.frequency.value = 32;
 
     compressorNode = audioCtx.createDynamicsCompressor();
     compressorNode.threshold.value = -24;
@@ -121,18 +134,16 @@ function initAudioEngine() {
     compressorNode.attack.value = 0.003;
     compressorNode.release.value = 0.25;
 
-     // Reductor de Voz (Cancelación central con conservación de graves)
+    // Reductor de Voz (Cancelación central con conservación de graves)
     splitterNode = audioCtx.createChannelSplitter(2);
     mergerNode = audioCtx.createChannelMerger(2);
     invGainNode = audioCtx.createGain();
     invGainNode.gain.value = 0;
 
-    // Filtro pasa-altos para restar solo frecuencias medias/altas (donde está la voz)
     const vocalHighPass = audioCtx.createBiquadFilter();
     vocalHighPass.type = 'highpass';
     vocalHighPass.frequency.value = 220;
 
-    // Filtro pasa-bajos para mantener intactos el bombo y el bajo en mono
     const bassKeepLowPass = audioCtx.createBiquadFilter();
     bassKeepLowPass.type = 'lowpass';
     bassKeepLowPass.frequency.value = 220;
@@ -165,20 +176,19 @@ function initAudioEngine() {
     analyserR.fftSize = 256;
 
     const lastFilter = filters[filters.length - 1];
-    lastFilter.connect(bassBoostNode);
+    lastFilter.connect(subsonicFilter);
+    subsonicFilter.connect(bassBoostNode);
 
     // Enrutamiento hacia procesador Vocal Cut mejorado
     bassBoostNode.connect(splitterNode);
     splitterNode.connect(mergerNode, 0, 0);
     splitterNode.connect(mergerNode, 1, 1);
 
-    // Invertir canal derecho filtrado para cancelar la voz del centro
     splitterNode.connect(vocalHighPass, 1);
     vocalHighPass.connect(invGainNode);
     invGainNode.connect(mergerNode, 0, 0);
     invGainNode.connect(mergerNode, 0, 1);
 
-    // Reforzar graves cuando Karaoke está activo
     bassBoostNode.connect(bassKeepLowPass);
     bassKeepLowPass.connect(panNode);
 
@@ -188,9 +198,11 @@ function initAudioEngine() {
     bassBoostNode.connect(convolverNode);
     reverbGainNode.connect(panNode);
 
+    // Cadena final protegida por Limitador Maestro
     panNode.connect(gainNode);
-    gainNode.connect(analyser);
-    gainNode.connect(visSplitter);
+    gainNode.connect(masterLimiter);
+    masterLimiter.connect(analyser);
+    masterLimiter.connect(visSplitter);
     visSplitter.connect(analyserL, 0);
     visSplitter.connect(analyserR, 1);
     analyser.connect(audioCtx.destination);
@@ -351,8 +363,12 @@ document.getElementById('btn-karaoke').addEventListener('click', (e) => {
     vocalCutEnabled = !vocalCutEnabled;
     e.target.classList.toggle('active', vocalCutEnabled);
     e.target.textContent = vocalCutEnabled ? '🎤 KARAOKE: ON' : '🎤 VOZ: NORMAL';
-    // Resta canal derecho en medios/agudos y compensa volumen
     invGainNode.gain.value = vocalCutEnabled ? -1.0 : 0;
+    // Compensa levemente el nivel para que los bajos no saturen al sumar canales
+    if (gainNode) {
+        const baseVol = parseFloat(document.getElementById('volume-slider').value);
+        gainNode.gain.value = vocalCutEnabled ? baseVol * 0.85 : baseVol;
+    }
 });
 
 document.getElementById('btn-replaygain').addEventListener('click', (e) => {
