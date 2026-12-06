@@ -32,18 +32,18 @@ const savedCustomEq = JSON.parse(localStorage.getItem('ethno_custom_eq')) || new
 
 const eqPresets = {
     flat:       new Array(0, 0, 0, 0, 0, 0, 0, 0),
-    andino:     new Array(4, 2, -1, 2, 4, 6, 5, 3),     // Realza maderas, quena y brillo de charango
-    arabe:      new Array(5, 3, -2, 3, 5, 4, 6, 4),     // Calidez de oud/darbuka y armónicos orientales
-    africana:   new Array(8, 6, 2, -1, 2, 5, 4, 2),     // Golpe profundo de djembé/dun-dun y brillo de kora
-    flamenco:   new Array(3, 2, -2, 1, 4, 6, 5, 3),     // Ataque de cuerda de nylon, palmas y cajón
-    celta:      new Array(3, 1, 0, 2, 4, 5, 6, 5),      // Aire de gaita, tin whistle y violín
-    blues:      new Array(4, 5, 3, 1, -1, 2, 3, 1),     // Medios-graves cálidos para válvula y armónica
-    rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),   // Curva en "V" clásica para guitarras eléctricas
-    clasica:    new Array(4, 3, 1, 0, 0, 2, 4, 5),      // Dinámica natural de cuerdas y vientos orquestales
-    jazz:       new Array(4, 3, 1, 2, -1, 2, 4, 3),     // Definición de contrabajo, piano y platillos
-    bass:       new Array(9, 7, 4, 0, -1, 0, 1, 2),     // Refuerzo extremo de sub-graves
-    electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),     // Sub-bajos profundos y agudos cristalinos
-    vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),   // Claridad en rango vocal y reducción de ruido grave
+    andino:     new Array(4, 2, -1, 2, 4, 6, 5, 3),
+    arabe:      new Array(5, 3, -2, 3, 5, 4, 6, 4),
+    africana:   new Array(8, 6, 2, -1, 2, 5, 4, 2),
+    flamenco:   new Array(3, 2, -2, 1, 4, 6, 5, 3),
+    celta:      new Array(3, 1, 0, 2, 4, 5, 6, 5),
+    blues:      new Array(4, 5, 3, 1, -1, 2, 3, 1),
+    rock:       new Array(5, 3, -2, -3, -1, 3, 5, 6),
+    clasica:    new Array(4, 3, 1, 0, 0, 2, 4, 5),
+    jazz:       new Array(4, 3, 1, 2, -1, 2, 4, 3),
+    bass:       new Array(9, 7, 4, 0, -1, 0, 1, 2),
+    electronic: new Array(7, 5, 1, -2, 0, 3, 6, 7),
+    vocal:      new Array(-3, -2, 1, 5, 6, 4, 1, -1),
     custom:     savedCustomEq
 };
 
@@ -93,17 +93,14 @@ function initAudioEngine() {
 
     delayNode = audioCtx.createDelay();
     delayNode.delayTime.value = 0.28;
-    
     feedbackNode = audioCtx.createGain();
     feedbackNode.gain.value = 0;
-    
     delayWetGain = audioCtx.createGain();
-    delayWetGain.gain.value = 0; // Silencia el eco por completo al iniciar
+    delayWetGain.gain.value = 0;
 
     delayNode.connect(feedbackNode);
     feedbackNode.connect(delayNode);
     delayNode.connect(delayWetGain);
-
 
     convolverNode = audioCtx.createConvolver();
     reverbGainNode = audioCtx.createGain();
@@ -118,10 +115,8 @@ function initAudioEngine() {
     const lastFilter = filters[filters.length - 1];
     lastFilter.connect(bassBoostNode);
     bassBoostNode.connect(panNode);
-
     bassBoostNode.connect(delayNode);
-    delayWetGain.connect(panNode); // Ahora pasa por la llave de paso silenciada
-
+    delayWetGain.connect(panNode);
     bassBoostNode.connect(convolverNode);
     reverbGainNode.connect(panNode);
 
@@ -132,29 +127,22 @@ function initAudioEngine() {
     drawVisualizer();
 }
 
-// --- INTERFAZ DEL ECUALIZADOR ---
+// --- INTERFAZ DEL ECUALIZADOR Y DSP ---
 const eqContainer = document.getElementById('eq-bands-container');
 frequencies.forEach((freq, idx) => {
     const band = document.createElement('div');
     band.className = 'eq-band';
     const label = freq >= 1000 ? `${freq / 1000}K` : freq;
-    band.innerHTML = `
-        <input type="range" min="-12" max="12" step="1" value="0" data-band="${idx}">
-        <span>${label}</span>
-    `;
+    band.innerHTML = `<input type="range" min="-12" max="12" step="1" value="0" data-band="${idx}"><span>${label}</span>`;
     eqContainer.appendChild(band);
 
     band.querySelector('input').addEventListener('input', (e) => {
-        if (filters[idx] && eqEnabled) {
-            filters[idx].gain.value = parseFloat(e.target.value);
-        }
+        if (filters[idx] && eqEnabled) filters[idx].gain.value = parseFloat(e.target.value);
     });
 });
 
 document.getElementById('eq-presets').addEventListener('change', (e) => {
-    if (!eqEnabled) {
-        document.getElementById('btn-eq-toggle').click();
-    }
+    if (!eqEnabled) document.getElementById('btn-eq-toggle').click();
     const values = eqPresets[e.target.value];
     const sliders = eqContainer.querySelectorAll('input');
     values.forEach((val, idx) => {
@@ -162,7 +150,6 @@ document.getElementById('eq-presets').addEventListener('change', (e) => {
         if (filters[idx] && eqEnabled) filters[idx].gain.value = val;
     });
 });
-
 
 document.getElementById('btn-save-eq').addEventListener('click', () => {
     const sliders = eqContainer.querySelectorAll('input');
@@ -183,7 +170,6 @@ document.getElementById('btn-eq-toggle').addEventListener('click', (e) => {
     });
 });
 
-// --- CONTROLES DSP ---
 document.getElementById('speed-slider').addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
     audio.playbackRate = val;
@@ -194,7 +180,7 @@ document.getElementById('echo-slider').addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
     if (feedbackNode && delayWetGain) {
         feedbackNode.gain.value = val;
-        delayWetGain.gain.value = val > 0 ? 0.5 : 0; // Si está en 0, apaga el eco por completo
+        delayWetGain.gain.value = val > 0 ? 0.5 : 0;
     }
     document.getElementById('echo-val').textContent = `${Math.round((val / 0.6) * 100)}%`;
 });
@@ -278,6 +264,7 @@ document.getElementById('btn-loop-clear').addEventListener('click', () => {
     document.getElementById('btn-loop-b').classList.remove('active');
     updateAbStatus();
 });
+
 // --- AFINADOR CROMÁTICO ---
 let tunerActive = false;
 let micStream, tunerAnalyser, tunerInterval;
@@ -365,20 +352,58 @@ function runTuner() {
     }, 90);
 }
 
-// --- CARGA Y BÚSQUEDA DE PLAYLIST (STREAMING DIRECTO) ---
-const supportedAudioExts = new Array('mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac');
-let currentObjectUrl = null; // Solo mantenemos 1 URL en memoria a la vez
+// --- INDEXEDDB PARA RECORDAR CARPETA ---
+const DB_NAME = 'EthnoPlayerDB';
+const STORE_NAME = 'handles';
 
-// Escaneo ultrarrápido de carpetas nativas sin leer el peso de los archivos
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveDirHandle(dirHandle) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(dirHandle, 'saved_music_folder');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function getSavedDirHandle() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get('saved_music_folder');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function clearSavedDirHandle() {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete('saved_music_folder');
+}
+
+// --- LECTURA DIRECTA DESDE DISPOSITIVO ---
+const supportedAudioExts = new Array('mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm', 'wma', 'alac');
+let currentObjectUrl = null;
+
 async function scanDirectoryHandle(dirHandle, path = '') {
-    const entries = [];
+    const entries = new Array();
     for await (const entry of dirHandle.values()) {
         if (entry.kind === 'file') {
             const ext = entry.name.split('.').pop().toLowerCase();
             if (supportedAudioExts.includes(ext)) {
                 entries.push({
                     name: entry.name.replace(/\.[^/.]+$/, ""),
-                    handle: entry, // Guardamos el puntero directo al disco, NO el archivo
+                    handle: entry,
                     ext: ext.toUpperCase(),
                     sortPath: path + entry.name
                 });
@@ -391,41 +416,55 @@ async function scanDirectoryHandle(dirHandle, path = '') {
     return entries;
 }
 
-// Botón + CARPETA con acceso directo al sistema de archivos
+async function loadFromDirectoryHandle(dirHandle, autoPlayFirst = false) {
+    titleEl.textContent = `Escaneando "${dirHandle.name}"...`;
+    const foundTracks = await scanDirectoryHandle(dirHandle);
+    foundTracks.sort((a, b) => a.sortPath.localeCompare(b.sortPath, undefined, { numeric: true, sensitivity: 'base' }));
+
+    if (foundTracks.length > 0) {
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        playlist = foundTracks;
+        currentIndex = -1;
+        renderPlaylist();
+
+        if (autoPlayFirst) {
+            loadTrack(0, 0, true);
+        } else {
+            const lastTrackName = localStorage.getItem('ethno_last_track');
+            const lastTime = parseFloat(localStorage.getItem('ethno_last_time')) || 0;
+            const savedIdx = playlist.findIndex(t => t.name === lastTrackName);
+
+            if (savedIdx !== -1) {
+                await loadTrack(savedIdx, lastTime, false);
+            } else {
+                titleEl.textContent = `★ ${dirHandle.name} (${foundTracks.length} pistas) ★`;
+            }
+        }
+    } else {
+        titleEl.textContent = 'No se encontraron audios compatibles.';
+    }
+}
+
 document.querySelector('label[for="folder-input"]')?.addEventListener('click', async (e) => {
     if ('showDirectoryPicker' in window) {
-        e.preventDefault(); // Evita que el navegador copie archivos a caché
+        e.preventDefault();
         try {
             const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
-            titleEl.textContent = 'Escaneando carpeta...';
-            
-            const foundTracks = await scanDirectoryHandle(dirHandle);
-            foundTracks.sort((a, b) => a.sortPath.localeCompare(b.sortPath, undefined, { numeric: true, sensitivity: 'base' }));
-
-            if (foundTracks.length > 0) {
-                if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-                playlist = foundTracks;
-                currentIndex = -1;
-                renderPlaylist();
-                loadTrack(0);
-            } else {
-                alert('No se encontraron audios compatibles en la carpeta.');
-                titleEl.textContent = 'Lista vacía. Carga música...';
-            }
+            await saveDirHandle(dirHandle);
+            await loadFromDirectoryHandle(dirHandle, true);
         } catch (err) {
-            if (err.name !== 'AbortError') console.warn('Fallback a input tradicional:', err);
+            if (err.name !== 'AbortError') console.warn('Fallback:', err);
         }
     }
 });
 
-// Fallback para navegadores sin File System Access (iOS Safari / Firefox)
 function processSelectedFiles(fileList, replaceList = false) {
     const files = Array.from(fileList);
     files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
     if (replaceList) {
         if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-        playlist = [];
+        playlist = new Array();
         currentIndex = -1;
     }
 
@@ -435,7 +474,7 @@ function processSelectedFiles(fileList, replaceList = false) {
         if (file.type.startsWith('audio/') || supportedAudioExts.includes(ext)) {
             playlist.push({
                 name: file.name.replace(/\.[^/.]+$/, ""),
-                fileRef: file, // Guardamos referencia ligera sin crear Blob URL todavía
+                fileRef: file,
                 ext: ext.toUpperCase()
             });
             addedCount++;
@@ -457,13 +496,14 @@ document.getElementById('playlist-search').addEventListener('input', (e) => {
     renderPlaylist(e.target.value.toLowerCase());
 });
 
-document.getElementById('btn-clear-list').addEventListener('click', () => {
+document.getElementById('btn-clear-list').addEventListener('click', async () => {
     audio.pause();
     audio.src = '';
     if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
     currentObjectUrl = null;
-    playlist = [];
+    playlist = new Array();
     currentIndex = -1;
+    await clearSavedDirHandle();
     titleEl.textContent = 'Lista vacía. Carga música...';
     timeEl.textContent = '00:00';
     formatBadge.textContent = 'READY';
@@ -471,24 +511,52 @@ document.getElementById('btn-clear-list').addEventListener('click', () => {
     playlistEl.innerHTML = '<li class="empty-msg">Carga archivos o una carpeta completa de música</li>';
 });
 
+// --- RENDERIZADO PROGRESIVO (SOPORTA +10,000 CANCIONES SIN TRABARSE) ---
+let renderedCount = 0;
+let currentFilteredList = new Array();
+const PAGE_SIZE = 150;
+
+function appendPlaylistBatch() {
+    const fragment = document.createDocumentFragment();
+    const limit = Math.min(renderedCount + PAGE_SIZE, currentFilteredList.length);
+
+    for (let i = renderedCount; i < limit; i++) {
+        const item = currentFilteredList[i];
+        const li = document.createElement('li');
+        li.textContent = `${item.realIndex + 1}. ${item.track.name}`;
+        if (item.realIndex === currentIndex) li.classList.add('playing');
+        li.addEventListener('click', () => loadTrack(item.realIndex));
+        fragment.appendChild(li);
+    }
+
+    playlistEl.appendChild(fragment);
+    renderedCount = limit;
+}
+
+playlistEl.addEventListener('scroll', () => {
+    if (playlistEl.scrollTop + playlistEl.clientHeight >= playlistEl.scrollHeight - 60) {
+        if (renderedCount < currentFilteredList.length) {
+            appendPlaylistBatch();
+        }
+    }
+});
+
 function renderPlaylist(filterText = '') {
     playlistEl.innerHTML = '';
     trackCountEl.textContent = playlist.length;
-    
-    // DocumentFragment evita redibujar el DOM mil veces seguidas
-    const fragment = document.createDocumentFragment();
+    renderedCount = 0;
+
+    currentFilteredList = new Array();
     playlist.forEach((track, index) => {
-        if (filterText && !track.name.toLowerCase().includes(filterText)) return;
-        const li = document.createElement('li');
-        li.textContent = `${index + 1}. ${track.name}`;
-        if (index === currentIndex) li.classList.add('playing');
-        li.addEventListener('click', () => loadTrack(index));
-        fragment.appendChild(li);
+        if (!filterText || track.name.toLowerCase().includes(filterText)) {
+            currentFilteredList.push({ track: track, realIndex: index });
+        }
     });
-    playlistEl.appendChild(fragment);
+
+    appendPlaylistBatch();
 }
 
-// --- MEDIA SESSION API (PANTALLA DE BLOQUEO Y BLUETOOTH) ---
+// --- MEDIA SESSION API ---
 function updateMediaSession(track) {
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -504,63 +572,62 @@ function updateMediaSession(track) {
     }
 }
 
-async function loadTrack(index) {
+async function loadTrack(index, startTime = 0, autoPlay = true) {
     if (index < 0 || index >= playlist.length) return;
     initAudioEngine();
-    if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-    }
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
 
     document.getElementById('btn-loop-clear').click();
-
     currentIndex = index;
     const track = playlist[currentIndex];
 
-    // Liberar memoria de la pista anterior
+    // Guardar última canción en memoria
+    localStorage.setItem('ethno_last_track', track.name);
+
     if (currentObjectUrl) {
         URL.revokeObjectURL(currentObjectUrl);
         currentObjectUrl = null;
     }
 
-    // Obtener el archivo real solo en este momento
     let fileObj = track.fileRef;
-    if (track.handle) {
-        fileObj = await track.handle.getFile();
-    }
+    if (track.handle) fileObj = await track.handle.getFile();
 
     currentObjectUrl = URL.createObjectURL(fileObj);
     audio.src = currentObjectUrl;
     audio.load();
+
+    if (startTime > 0) {
+        audio.addEventListener('loadedmetadata', function setInitialTime() {
+            audio.currentTime = startTime;
+            audio.removeEventListener('loadedmetadata', setInitialTime);
+        });
+    }
 
     titleEl.textContent = `★ ${track.name} ★`;
     formatBadge.textContent = track.ext;
     renderPlaylist(document.getElementById('playlist-search').value.toLowerCase());
     updateMediaSession(track);
 
-    if (crossfadeEnabled && gainNode) {
+    if (crossfadeEnabled && gainNode && autoPlay) {
         const targetVol = parseFloat(document.getElementById('volume-slider').value);
         gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
         gainNode.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + 2.0);
     }
 
-    try {
-        await audio.play();
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.playbackState = 'playing';
+    if (autoPlay) {
+        try {
+            await audio.play();
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+        } catch (err) {
+            console.warn("Pausado por el sistema:", err);
         }
-    } catch (err) {
-        console.warn("El sistema pausó el inicio automático:", err);
     }
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !audio.paused && audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-    }
+    if (document.hidden && !audio.paused && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 });
 
-
-// --- TRANSPORTE ---
 document.getElementById('btn-play').addEventListener('click', () => {
     if (playlist.length === 0) return fileInput.click();
     initAudioEngine();
@@ -576,11 +643,7 @@ document.getElementById('btn-play-all').addEventListener('click', (e) => {
     if (playAllMode && audio.paused) {
         initAudioEngine();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        if (currentIndex === -1) {
-            loadTrack(0);
-        } else {
-            audio.play();
-        }
+        currentIndex === -1 ? loadTrack(0) : audio.play();
     }
 });
 
@@ -618,18 +681,16 @@ document.getElementById('btn-shuffle').addEventListener('click', (e) => { isShuf
 
 audio.addEventListener('timeupdate', () => {
     if (!audio.duration) return;
-
-    if (loopPointA !== null && loopPointB !== null && audio.currentTime >= loopPointB) {
-        audio.currentTime = loopPointA;
-    }
-
+    if (loopPointA !== null && loopPointB !== null && audio.currentTime >= loopPointB) audio.currentTime = loopPointA;
     if (crossfadeEnabled && !isLoop && audio.duration - audio.currentTime <= 3 && audio.duration > 6) {
         playNext();
         return;
     }
-
     seekBar.value = (audio.currentTime / audio.duration) * 100;
     timeEl.textContent = formatTime(audio.currentTime);
+        if (Math.floor(audio.currentTime) % 5 === 0) {
+        localStorage.setItem('ethno_last_time', audio.currentTime);
+    }
 });
 
 seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
@@ -637,10 +698,7 @@ document.getElementById('volume-slider').addEventListener('input', (e) => { if (
 document.getElementById('pan-slider').addEventListener('input', (e) => { if (panNode) panNode.pan.value = parseFloat(e.target.value); });
 document.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
 
-// --- VISUALIZADOR MULTIMODO ---
-document.getElementById('visualizer').addEventListener('click', () => {
-    visMode = (visMode + 1) % 3;
-});
+document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 3; });
 
 function drawVisualizer() {
     const canvas = document.getElementById('visualizer');
@@ -690,22 +748,12 @@ function drawVisualizer() {
     renderFrame();
 }
 
-// --- DRAG & DROP + TECLADO + PWA ---
-document.body.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    document.body.classList.add('drag-over');
-});
-
-document.body.addEventListener('dragleave', () => {
-    document.body.classList.remove('drag-over');
-});
-
+document.body.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag-over'); });
+document.body.addEventListener('dragleave', () => { document.body.classList.remove('drag-over'); });
 document.body.addEventListener('drop', (e) => {
     e.preventDefault();
     document.body.classList.remove('drag-over');
-    if (e.dataTransfer.files.length > 0) {
-        processSelectedFiles(e.dataTransfer.files);
-    }
+    if (e.dataTransfer.files.length > 0) processSelectedFiles(e.dataTransfer.files);
 });
 
 document.addEventListener('keydown', (e) => {
@@ -717,6 +765,28 @@ document.addEventListener('keydown', (e) => {
         playNext();
     } else if (e.code === 'ArrowLeft') {
         document.getElementById('btn-prev').click();
+    }
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
+    if (!('showDirectoryPicker' in window)) return;
+    try {
+        const savedHandle = await getSavedDirHandle();
+        if (!savedHandle) return;
+
+        if ((await savedHandle.queryPermission({ mode: 'read' })) === 'granted') {
+            await loadFromDirectoryHandle(savedHandle, false);
+        } else {
+            titleEl.textContent = `Toca aquí para reconectar: "${savedHandle.name}"`;
+            playlistEl.innerHTML = `<li id="btn-reconnect-folder" style="color: var(--screen-text); text-align: center; font-weight: bold; padding: 14px;">📂 RECONECTAR CARPETA "${savedHandle.name.toUpperCase()}"</li>`;
+
+            document.getElementById('btn-reconnect-folder').addEventListener('click', async () => {
+                const status = await savedHandle.requestPermission({ mode: 'read' });
+                if (status === 'granted') await loadFromDirectoryHandle(savedHandle, false);
+            });
+        }
+    } catch (err) {
+        console.warn('Error al restaurar carpeta:', err);
     }
 });
 
