@@ -1108,7 +1108,7 @@ audio.addEventListener('timeupdate', () => {
 });
 
 seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
-document.getElementById('volume-slider').addEventListener('input', (e) => { if (gainNode) gainNode.gain.value = parseFloat(e.target.value); });
+document.getElementById('volume-slider').addEventListener('input', applyMasterVolume);
 translationsdocument.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
 
 document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 5; });
@@ -1638,6 +1638,7 @@ function applyLanguage(lang) {
             if (t.reverbOpts[i]) opt.textContent = t.reverbOpts[i];
         });
     }
+    updateFxLabel('boost-val', t.boostLabel);
 
 }
 
