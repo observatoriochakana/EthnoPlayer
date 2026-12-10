@@ -10,6 +10,14 @@ const formatBadge = document.getElementById('format-badge');
 const seekBar = document.getElementById('seek-bar');
 const trackCountEl = document.getElementById('track-count');
 
+// --- GESTIÓN DE USUARIO LOCAL (RECORDADO POR CORREO) ---
+let currentUserEmail = (localStorage.getItem('ethno_active_user') || '').trim().toLowerCase();
+
+function getUserStorageKey(baseKey) {
+    const tag = currentUserEmail || 'guest';
+    return `${baseKey}__${tag}`;
+}
+
 let playlist = new Array();
 let currentIndex = -1;
 let isLoop = false;
@@ -614,7 +622,7 @@ async function saveDirHandle(dirHandle) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(dirHandle, 'saved_music_folder');
+        tx.objectStore(STORE_NAME).put(dirHandle, getUserStorageKey('saved_music_folder'));
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
     });
@@ -624,7 +632,7 @@ async function getSavedDirHandle() {
     const db = await openDB();
     return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get('saved_music_folder');
+        const req = tx.objectStore(STORE_NAME).get(getUserStorageKey('saved_music_folder'));
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
     });
@@ -633,7 +641,7 @@ async function getSavedDirHandle() {
 async function clearSavedDirHandle() {
     const db = await openDB();
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete('saved_music_folder');
+    tx.objectStore(STORE_NAME).delete(getUserStorageKey('saved_music_folder'));
 }
 
 // --- LECTURA DIRECTA DESDE DISPOSITIVO ---
@@ -678,8 +686,8 @@ async function loadFromDirectoryHandle(dirHandle, autoPlayFirst = false) {
         if (autoPlayFirst) {
             loadTrack(0, 0, true);
         } else {
-            const lastTrackName = localStorage.getItem('ethno_last_track');
-            const lastTime = parseFloat(localStorage.getItem('ethno_last_time')) || 0;
+            const lastTrackName = localStorage.getItem(getUserStorageKey('ethno_last_track'));
+            const lastTime = parseFloat(localStorage.getItem(getUserStorageKey('ethno_last_time'))) || 0;
             const savedIdx = playlist.findIndex(t => t.name === lastTrackName);
 
             if (savedIdx !== -1) {
@@ -767,7 +775,7 @@ document.getElementById('btn-clear-list').addEventListener('click', async () => 
 
 // --- GUARDADO MASIVO DE PLAYLISTS ---
 let fullLibrary = new Array();
-let customPlaylists = JSON.parse(localStorage.getItem('ethno_playlists')) || {};
+let customPlaylists = JSON.parse(localStorage.getItem(getUserStorageKey('ethno_playlists'))) || {};
 let activePlaylistTab = 'ALL';
 
 // --- BOTÓN PARA OCULTAR / MOSTRAR TODA LA PLAYLIST ---
@@ -821,7 +829,7 @@ function renderPlaylistTabs() {
         const name = prompt(`Guardar los ${playlist.length} temas cargados como Playlist:\n(Ej: Reggae, Funk, Andina, 70s)`);
         if (name && name.trim()) {
             const cleanName = name.trim();
-            customPlaylists[cleanName] = currentFilteredList.map(item => item.track.name);            localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+            customPlaylists[cleanName] = currentFilteredList.map(item => item.track.name);            localStorage.setItem(getUserStorageKey('ethno_playlists'), JSON.stringify(customPlaylists));
             switchPlaylistTab(cleanName);
         }
     };
@@ -853,7 +861,7 @@ function renderPlaylistTabs() {
         btnEmptyPl.onclick = () => {
             if (confirm(`¿Vaciar todos los temas de "${activePlaylistTab}"?`)) {
                 customPlaylists[activePlaylistTab] = [];
-                localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+                localStorage.setItem(getUserStorageKey('ethno_playlists'), JSON.stringify(customPlaylists));
                 switchPlaylistTab(activePlaylistTab);
             }
         };
@@ -867,7 +875,7 @@ function renderPlaylistTabs() {
         btnDel.onclick = () => {
             if (confirm(`¿Seguro que quieres borrar la playlist "${activePlaylistTab}"?`)) {
                 delete customPlaylists[activePlaylistTab];
-                localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+                localStorage.setItem(getUserStorageKey('ethno_playlists'), JSON.stringify(customPlaylists));
                 switchPlaylistTab('ALL');
             }
         };
@@ -901,7 +909,7 @@ function removeTrackAt(indexToRemove) {
         customPlaylists[activePlaylistTab] = customPlaylists[activePlaylistTab].filter(
             name => name !== removedTrack.name
         );
-        localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+        localStorage.setItem(getUserStorageKey('ethno_playlists'), JSON.stringify(customPlaylists));
         renderPlaylistTabs();
     } else {
         // Si estamos en TODO, la quitamos de la biblioteca cargada
@@ -1027,7 +1035,7 @@ async function loadTrack(index, startTime = 0, autoPlay = true) {
     currentIndex = index;
     const track = playlist[currentIndex];
 
-    localStorage.setItem('ethno_last_track', track.name);
+    localStorage.setItem(getUserStorageKey('ethno_last_track'), track.name);
 
     if (currentObjectUrl) {
         URL.revokeObjectURL(currentObjectUrl);
@@ -1134,7 +1142,7 @@ audio.addEventListener('timeupdate', () => {
     seekBar.value = (audio.currentTime / audio.duration) * 100;
     timeEl.textContent = formatTime(audio.currentTime);
         if (Math.floor(audio.currentTime) % 5 === 0) {
-        localStorage.setItem('ethno_last_time', audio.currentTime);
+        localStorage.setItem(getUserStorageKey('ethno_last_time'), audio.currentTime);
     }
 });
 
@@ -1578,6 +1586,7 @@ const translations = {
         pitchLabel: 'TONALITÉ:'
     },
     en: {
+        boostLabel: 'VOL BOOST:',
         themes: ['Nocturnal Aguayo', 'Altiplano Sun', 'Terracotta Ceramic'],
         loop: 'LOOP:',
         tuner: '✓ TUNER',
@@ -1749,3 +1758,78 @@ dspSliderThemes.forEach(({ sliderId, valId, color }) => {
     if (slider) slider.style.accentColor = color;
     if (valBadge) valBadge.style.setProperty('color', color, 'important');
 });
+
+// --- BOTÓN Y MODAL DE USUARIO (SIN SERVIDOR EXTERNO) ---
+const btnUserAccount = document.getElementById('btn-user-account');
+const userModal = document.getElementById('user-modal');
+
+function refreshUserButtonUI() {
+    if (!btnUserAccount) return;
+    if (currentUserEmail) {
+        const shortName = currentUserEmail.split('@')[0];
+        btnUserAccount.textContent = `👤 ${shortName}`;
+        btnUserAccount.classList.add('active');
+    } else {
+        btnUserAccount.textContent = currentLang === 'fr' ? '👤 Connexion' : currentLang === 'en' ? '👤 Sign in' : '👤 Ingresar';
+        btnUserAccount.classList.remove('active');
+    }
+}
+
+btnUserAccount?.addEventListener('click', () => {
+    const emailInput = document.getElementById('user-email-input');
+    const msgEl = document.getElementById('user-modal-msg');
+    const logoutBtn = document.getElementById('btn-user-logout');
+    msgEl.textContent = '';
+
+    if (currentUserEmail) {
+        emailInput.value = currentUserEmail;
+        logoutBtn.classList.remove('hidden');
+    } else {
+        emailInput.value = '';
+        logoutBtn.classList.add('hidden');
+    }
+    userModal.classList.remove('hidden');
+});
+
+document.getElementById('btn-user-cancel')?.addEventListener('click', () => userModal.classList.add('hidden'));
+
+document.getElementById('btn-user-logout')?.addEventListener('click', () => {
+    localStorage.removeItem('ethno_active_user');
+    userModal.classList.add('hidden');
+    window.location.reload();
+});
+
+document.getElementById('btn-user-submit')?.addEventListener('click', () => {
+    const email = document.getElementById('user-email-input').value.trim().toLowerCase();
+    const msgEl = document.getElementById('user-modal-msg');
+    if (!email || !email.includes('@')) {
+        msgEl.textContent = 'Ingresa un correo electrónico válido.';
+        return;
+    }
+    localStorage.setItem('ethno_active_user', email);
+    userModal.classList.add('hidden');
+    window.location.reload();
+});
+
+// Traducción del apartado Donaciones al cambiar idioma (ES / FR / EN)
+const origApplyLanguage = applyLanguage;
+applyLanguage = function(lang) {
+    origApplyLanguage(lang);
+    const donLabel = document.getElementById('donations-label');
+    const donBtn = document.getElementById('btn-donate');
+    if (donLabel && donBtn) {
+        if (lang === 'fr') {
+            donLabel.textContent = '💛 Vous aimez Ethno Player Pro ? Soutenez ce projet indépendant :';
+            donBtn.textContent = '☕ Faire un don';
+        } else if (lang === 'en') {
+            donLabel.textContent = '💛 Enjoying Ethno Player Pro? Support this independent project:';
+            donBtn.textContent = '☕ Donate';
+        } else {
+            donLabel.textContent = '💛 ¿Te gusta Ethno Player Pro? Apoya este proyecto independiente:';
+            donBtn.textContent = '☕ Donar';
+        }
+    }
+    refreshUserButtonUI();
+};
+
+refreshUserButtonUI();

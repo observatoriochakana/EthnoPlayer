@@ -14,7 +14,7 @@
     <section class="module main-deck">
         <div class="title-bar">
             <span class="brand">❖ ETHNO PLAYER PRO</span>
-            <div style="display: flex; align-items: center; gap: 4px;">
+            <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
                 <select id="lang-selector" title="Idioma / Langue / Language">
                     <option value="es" selected>ES</option>
                     <option value="fr">FR</option>
@@ -26,6 +26,7 @@
                     <option value="theme-ceramica">Cerámica Terracota</option>
                 </select>
                 <button id="btn-force-update" class="mini-btn" title="Buscar y aplicar actualizaciones">🔄</button>
+                <button id="btn-user-account" class="mini-btn" title="Perfil de Usuario">👤 Ingresar</button>
             </div>
         </div>
 
@@ -177,6 +178,29 @@
 </div>
 
 <audio id="audio-core" crossorigin="anonymous"></audio>
+
+        <!-- APARTADO DE DONACIONES AL FINAL DE LA APP -->
+        <div class="donations-footer" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: rgba(0,0,0,0.35); border: 1px solid #593a22; border-radius: 10px; margin-top: 2px;">
+            <span id="donations-label" style="font-size: 0.72rem; color: #f5ebe0;">💛 ¿Te gusta Ethno Player Pro? Apoya este proyecto independiente:</span>
+            <a id="btn-donate" href="https://mercadopago.cl" target="_blank" rel="noopener noreferrer" class="mini-btn active" style="text-decoration: none; padding: 5px 10px; font-size: 0.72rem;">☕ Donar</a>
+        </div>
+    </div>
+
+    <!-- MODAL INGRESO DE CORREO DE USUARIO -->
+    <div id="user-modal" class="auth-overlay hidden">
+        <div class="auth-box">
+            <h4 id="user-modal-title" style="color:#ffd166; margin-bottom:8px;">👤 Perfil de Usuario</h4>
+            <p id="user-modal-desc" style="font-size:0.72rem; margin-bottom:8px; color:#d6cbb8;">Ingresa tu correo para recordar tus playlists, última canción y carpeta vinculada:</p>
+            <input type="email" id="user-email-input" placeholder="tucorreo@ejemplo.com" style="width:100%; padding:7px; margin-bottom:8px;">
+            <div id="user-modal-msg" style="font-size:0.7rem; color:#ff6b6b; margin-bottom:6px;"></div>
+            <div style="display:flex; gap:6px; justify-content:flex-end;">
+                <button id="btn-user-logout" class="mini-btn hidden" style="border-color:#dc2626 !important; color:#ff6b6b !important;">Cerrar Sesión</button>
+                <button id="btn-user-cancel" class="mini-btn">Cancelar</button>
+                <button id="btn-user-submit" class="mini-btn active">Guardar</button>
+            </div>
+        </div>
+    </div>
+
 <script src="app.js"></script>
 </body>
 </html>
