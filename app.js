@@ -211,17 +211,45 @@ function initAudioEngine() {
     drawVisualizer();
 }
 
-// --- INTERFAZ DEL ECUALIZADOR Y DSP ---
+// --- INTERFAZ DEL ECUALIZADOR Y DSP CON COLORES POR RANGO Y VALOR ---
 const eqContainer = document.getElementById('eq-bands-container');
+const eqBandColors = [
+    '#ef4444', // 60 Hz  - Sub-graves (Rojo)
+    '#f97316', // 170 Hz - Graves (Naranja)
+    '#f59e0b', // 310 Hz - Medios-graves (Ámbar)
+    '#eab308', // 600 Hz - Medios (Amarillo)
+    '#22c55e', // 1K     - Medios-altos (Verde)
+    '#06b6d4', // 3K     - Presencia (Cian)
+    '#3b82f6', // 6K     - Brillo (Azul)
+    '#a855f7'  // 12K    - Aire / Agudos (Violeta)
+];
+
+const formatEqVal = (val) => {
+    const pct = Math.round((val / 12) * 100);
+    const sign = val > 0 ? '+' : '';
+    return `${sign}${val}dB (${sign}${pct}%)`;
+};
+
 frequencies.forEach((freq, idx) => {
     const band = document.createElement('div');
     band.className = 'eq-band';
     const label = freq >= 1000 ? `${freq / 1000}K` : freq;
-    band.innerHTML = `<input type="range" min="-12" max="12" step="1" value="0" data-band="${idx}"><span>${label}</span>`;
+    const bandColor = eqBandColors[idx] || '#e09f3e';
+
+    band.innerHTML = `
+        <b class="eq-db-val" style="color:${bandColor};">0dB (0%)</b>
+        <input type="range" min="-12" max="12" step="1" value="0" data-band="${idx}" style="accent-color:${bandColor};">
+        <span style="color:${bandColor} !important;">${label}</span>
+    `;
     eqContainer.appendChild(band);
 
-    band.querySelector('input').addEventListener('input', (e) => {
-        if (filters[idx] && eqEnabled) filters[idx].gain.value = parseFloat(e.target.value);
+    const slider = band.querySelector('input');
+    const valTag = band.querySelector('.eq-db-val');
+
+    slider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        valTag.textContent = formatEqVal(val);
+        if (filters[idx] && eqEnabled) filters[idx].gain.value = val;
     });
 });
 
@@ -229,8 +257,10 @@ document.getElementById('eq-presets').addEventListener('change', (e) => {
     if (!eqEnabled) document.getElementById('btn-eq-toggle').click();
     const values = eqPresets[e.target.value];
     const sliders = eqContainer.querySelectorAll('input');
+    const valTags = eqContainer.querySelectorAll('.eq-db-val');
     values.forEach((val, idx) => {
         sliders[idx].value = val;
+        if (valTags[idx]) valTags[idx].textContent = formatEqVal(val);
         if (filters[idx] && eqEnabled) filters[idx].gain.value = val;
     });
 });
@@ -1109,7 +1139,55 @@ audio.addEventListener('timeupdate', () => {
 });
 
 seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
-document.getElementById('volume-slider').addEventListener('input', applyMasterVolume);
+// --- INDICADORES VISUALES DE % Y COLOR EN VOL Y BAL (L / R) ---
+const volSliderEl = document.getElementById('volume-slider');
+const panSliderEl = document.getElementById('pan-slider');
+
+let volPctBadge = document.getElementById('vol-pct-val');
+if (!volPctBadge && volSliderEl) {
+    volPctBadge = document.createElement('b');
+    volPctBadge.id = 'vol-pct-val';
+    volPctBadge.style.cssText = 'min-width: 38px; text-align: right; color: #ffd166; font-size: 0.72rem;';
+    volPctBadge.textContent = `${Math.round(parseFloat(volSliderEl.value) * 100)}%`;
+    volSliderEl.parentElement.appendChild(volPctBadge);
+}
+
+let balPctBadge = document.getElementById('bal-pct-val');
+if (!balPctBadge && panSliderEl) {
+    balPctBadge = document.createElement('b');
+    balPctBadge.id = 'bal-pct-val';
+    balPctBadge.style.cssText = 'min-width: 48px; text-align: right; font-size: 0.72rem;';
+    panSliderEl.parentElement.appendChild(balPctBadge);
+}
+
+function updatePanIndicator() {
+    if (!panSliderEl || !balPctBadge) return;
+    const val = parseFloat(panSliderEl.value);
+    if (panNode) panNode.pan.value = val;
+
+    const pct = Math.round(Math.abs(val) * 100);
+    if (val < -0.02) {
+        balPctBadge.textContent = `L ${pct}%`;
+        balPctBadge.style.color = '#38bdf8'; // Azul canal Izquierdo (L)
+        panSliderEl.style.accentColor = '#38bdf8';
+    } else if (val > 0.02) {
+        balPctBadge.textContent = `R ${pct}%`;
+        balPctBadge.style.color = '#fb7185'; // Coral/Rojo canal Derecho (R)
+        panSliderEl.style.accentColor = '#fb7185';
+    } else {
+        balPctBadge.textContent = 'C 0%';
+        balPctBadge.style.color = '#4ade80'; // Verde centrado
+        panSliderEl.style.accentColor = '#4ade80';
+    }
+}
+
+volSliderEl?.addEventListener('input', () => {
+    if (volPctBadge) volPctBadge.textContent = `${Math.round(parseFloat(volSliderEl.value) * 100)}%`;
+    applyMasterVolume();
+});
+
+panSliderEl?.addEventListener('input', updatePanIndicator);
+updatePanIndicator();
 document.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
 
 document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 5; });
@@ -1655,3 +1733,19 @@ renderPlaylistTabs = function() {
     origRenderPlaylistTabs();
     if (currentLang !== 'es') applyLanguage(currentLang);
 };
+
+// --- COLORES DISTINTIVOS PARA SLIDERS DEL ESTUDIO DSP ---
+const dspSliderThemes = [
+    { sliderId: 'speed-slider',      valId: 'speed-val', color: '#38bdf8' },
+    { sliderId: 'echo-slider',       valId: 'echo-val',  color: '#2dd4bf' },
+    { sliderId: 'bass-boost-slider', valId: 'bass-val',  color: '#fb923c' },
+    { sliderId: 'pitch-slider',      valId: 'pitch-val', color: '#c084fc' },
+    { sliderId: 'boost-slider',      valId: 'boost-val', color: '#f43f5e' }
+];
+
+dspSliderThemes.forEach(({ sliderId, valId, color }) => {
+    const slider = document.getElementById(sliderId);
+    const valBadge = document.getElementById(valId);
+    if (slider) slider.style.accentColor = color;
+    if (valBadge) valBadge.style.setProperty('color', color, 'important');
+});

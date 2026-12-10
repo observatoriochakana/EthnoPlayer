@@ -626,3 +626,28 @@ section::after {
     color: #fff !important;
     border-color: #dc2626 !important;
 }
+
+/* --- ESTILOS DE COLOR PARA EQ Y BALANCE L/R --- */
+.eq-sliders {
+    height: 132px !important;
+}
+
+.eq-band .eq-db-val {
+    font-size: 0.56rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.eq-band input[type="range"] {
+    height: 76px !important;
+}
+
+#pan-slider {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.35) 0%, rgba(74, 222, 128, 0.25) 50%, rgba(251, 113, 133, 0.35) 100%);
+    border-radius: 6px;
+}
+
+.eq-band .eq-db-val {
+    font-size: 0.48rem !important;
+    white-space: nowrap;
+}
