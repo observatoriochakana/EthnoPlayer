@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ethno-player-v24';
+const CACHE_NAME = 'ethno-player-v27';
 const ARCHIVOS = [
     './',
     './index.html',

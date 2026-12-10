@@ -1833,3 +1833,103 @@ applyLanguage = function(lang) {
 };
 
 refreshUserButtonUI();
+
+// --- MODAL DE DONACIONES Y MURO DE DONANTES ---
+const MP_DONATION_URL = 'https://link.mercadopago.cl/ethnoplayer';
+const donateModal = document.getElementById('donate-modal');
+const donorsWallList = document.getElementById('donors-wall-list');
+
+function renderDonorsWall() {
+    if (!donorsWallList) return;
+    const donors = JSON.parse(localStorage.getItem('ethno_donors_wall')) || [];
+    if (donors.length === 0) {
+        donorsWallList.innerHTML = `<span style="opacity:0.7;">${currentLang === 'fr' ? 'Soyez le premier à soutenir !' : currentLang === 'en' ? 'Be the first to support!' : '¡Sé el primero en apoyar este proyecto!'}</span>`;
+        return;
+    }
+    donorsWallList.innerHTML = donors.map(name => `<span style="background:rgba(244,162,97,0.15); border:1px solid rgba(244,162,97,0.4); padding:2px 7px; border-radius:12px; color:#ffd166;">✦ ${name}</span>`).join('');
+}
+
+document.getElementById('btn-donate')?.addEventListener('click', () => {
+    document.getElementById('donate-modal-msg').textContent = '';
+    if (currentUserEmail) {
+        const emailField = document.getElementById('donate-email-input');
+        if (emailField && !emailField.value) emailField.value = currentUserEmail;
+    }
+    renderDonorsWall();
+    donateModal?.classList.remove('hidden');
+});
+
+document.getElementById('btn-donate-close')?.addEventListener('click', () => donateModal?.classList.add('hidden'));
+
+document.getElementById('btn-donate-confirm')?.addEventListener('click', () => {
+    const name = document.getElementById('donate-name-input').value.trim();
+    const email = document.getElementById('donate-email-input').value.trim();
+    const msgEl = document.getElementById('donate-modal-msg');
+
+    if (!name || !email || !email.includes('@')) {
+        msgEl.style.color = '#ff6b6b';
+        msgEl.textContent = currentLang === 'fr'
+            ? 'Veuillez entrer votre nom et un e-mail valide.'
+            : currentLang === 'en'
+            ? 'Please enter your name and a valid email.'
+            : 'Por favor ingresa tu nombre y un correo válido.';
+        return;
+    }
+
+    const donors = JSON.parse(localStorage.getItem('ethno_donors_wall')) || [];
+    if (!donors.includes(name)) {
+        donors.unshift(name);
+        localStorage.setItem('ethno_donors_wall', JSON.stringify(donors));
+    }
+    renderDonorsWall();
+
+    msgEl.style.color = '#4ade80';
+    msgEl.textContent = currentLang === 'fr'
+        ? 'Merci pour votre soutien ! Ouverture de Mercado Pago...'
+        : currentLang === 'en'
+        ? 'Thank you for your support! Opening Mercado Pago...'
+        : '¡Gracias por tu apoyo! Abriendo Mercado Pago...';
+
+    window.open(MP_DONATION_URL, '_blank', 'noopener,noreferrer');
+});
+
+// Traducción completa del modal de Donaciones en ES / FR / EN
+const prevApplyLang = applyLanguage;
+applyLanguage = function(lang) {
+    prevApplyLang(lang);
+    const title = document.getElementById('donate-modal-title');
+    const desc = document.getElementById('donate-modal-desc');
+    const nameLbl = document.getElementById('donate-name-lbl');
+    const emailLbl = document.getElementById('donate-email-lbl');
+    const confirmBtn = document.getElementById('btn-donate-confirm');
+    const reopenLink = document.getElementById('btn-reopen-mp');
+    const wallTitle = document.getElementById('donors-wall-title');
+
+    if (!title) return;
+    if (lang === 'fr') {
+        title.textContent = 'Soutenez Ethno Player Pro';
+        desc.textContent = 'Laissez-nous votre nom et votre e-mail. Seul votre nom apparaîtra sur le Mur des Donateurs ; le montant n’est jamais affiché.';
+        nameLbl.textContent = 'Nom';
+        emailLbl.textContent = 'Adresse e-mail';
+        confirmBtn.textContent = 'Confirmer mon don';
+        reopenLink.textContent = 'Rouvrir Mercado Pago';
+        wallTitle.textContent = '💛 Mur des Donateurs :';
+    } else if (lang === 'en') {
+        title.textContent = 'Support Ethno Player Pro';
+        desc.textContent = 'Leave us your name and email. Only your name will appear on the Donors Wall; the amount is never shown.';
+        nameLbl.textContent = 'Name';
+        emailLbl.textContent = 'Email address';
+        confirmBtn.textContent = 'Confirm my donation';
+        reopenLink.textContent = 'Reopen Mercado Pago';
+        wallTitle.textContent = '💛 Donors Wall:';
+    } else {
+        title.textContent = 'Apoya Ethno Player Pro';
+        desc.textContent = 'Déjanos tu nombre y correo. Solo tu nombre aparecerá en el Muro de Donantes; el monto nunca se muestra.';
+        nameLbl.textContent = 'Nombre';
+        emailLbl.textContent = 'Correo electrónico';
+        confirmBtn.textContent = 'Confirmar mi donación';
+        reopenLink.textContent = 'Volver a abrir Mercado Pago';
+        wallTitle.textContent = '💛 Muro de Donantes:';
+    }
+    renderDonorsWall();
+};

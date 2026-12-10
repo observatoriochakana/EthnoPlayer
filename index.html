@@ -182,7 +182,7 @@
         <!-- APARTADO DE DONACIONES AL FINAL DE LA APP -->
         <div class="donations-footer" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: rgba(0,0,0,0.35); border: 1px solid #593a22; border-radius: 10px; margin-top: 2px;">
             <span id="donations-label" style="font-size: 0.72rem; color: #f5ebe0;">💛 ¿Te gusta Ethno Player Pro? Apoya este proyecto independiente:</span>
-            <a id="btn-donate" href="https://mercadopago.cl" target="_blank" rel="noopener noreferrer" class="mini-btn active" style="text-decoration: none; padding: 5px 10px; font-size: 0.72rem;">☕ Donar</a>
+            <button id="btn-donate" type="button" class="mini-btn active" style="padding: 5px 10px; font-size: 0.72rem;">☕ Donar</button>
         </div>
     </div>
 
@@ -197,6 +197,35 @@
                 <button id="btn-user-logout" class="mini-btn hidden" style="border-color:#dc2626 !important; color:#ff6b6b !important;">Cerrar Sesión</button>
                 <button id="btn-user-cancel" class="mini-btn">Cancelar</button>
                 <button id="btn-user-submit" class="mini-btn active">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL APOYA ETHNO PLAYER PRO (ESTILO RUTA LOCAL PAIHUANO) -->
+    <div id="donate-modal" class="auth-overlay hidden">
+        <div class="auth-box" style="position:relative; text-align:left; padding:18px;">
+            <button id="btn-donate-close" type="button" class="mini-btn" style="position:absolute; top:10px; right:10px; padding:2px 7px;">✕</button>
+            <div style="width:36px; height:36px; margin:0 auto 10px; border-radius:50%; background:rgba(244,162,97,0.15); border:1px solid #f4a261; display:flex; align-items:center; justify-content:center; color:#f4a261; font-size:1.1rem;">♡</div>
+            <h4 id="donate-modal-title" style="color:#fff8eb; font-size:1rem; margin-bottom:6px;">Apoya Ethno Player Pro</h4>
+            <p id="donate-modal-desc" style="font-size:0.72rem; color:#d6cbb8; line-height:1.4; margin-bottom:12px;">Déjanos tu nombre y correo. Solo tu nombre aparecerá en el Muro de Donantes; el monto nunca se muestra.</p>
+
+            <label id="donate-name-lbl" style="display:block; font-size:0.7rem; color:#ffd166; margin-bottom:4px;">Nombre</label>
+            <input type="text" id="donate-name-input" placeholder="María González" style="width:100%; padding:8px; margin-bottom:10px;">
+
+            <label id="donate-email-lbl" style="display:block; font-size:0.7rem; color:#ffd166; margin-bottom:4px;">Correo electrónico</label>
+            <input type="email" id="donate-email-input" placeholder="maria@gmail.com" style="width:100%; padding:8px; margin-bottom:12px;">
+
+            <div id="donate-modal-msg" style="font-size:0.7rem; color:#4ade80; margin-bottom:8px;"></div>
+
+            <button id="btn-donate-confirm" type="button" class="mini-btn active" style="width:100%; padding:9px; font-size:0.8rem; border-radius:8px !important;">Confirmar mi donación</button>
+
+            <div style="text-align:center; margin-top:10px;">
+                <a id="btn-reopen-mp" href="https://link.mercadopago.cl/ethnoplayer" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; color:#f5ebe0; text-decoration:underline;">Volver a abrir Mercado Pago</a>
+            </div>
+
+            <div id="donors-wall-box" style="margin-top:12px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.15);">
+                <div id="donors-wall-title" style="font-size:0.68rem; color:#ffd166; margin-bottom:4px;">💛 Muro de Donantes:</div>
+                <div id="donors-wall-list" style="font-size:0.68rem; color:#d6cbb8; display:flex; flex-wrap:wrap; gap:6px;"></div>
             </div>
         </div>
     </div>
