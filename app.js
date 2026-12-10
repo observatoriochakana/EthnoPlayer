@@ -716,6 +716,38 @@ let fullLibrary = new Array();
 let customPlaylists = JSON.parse(localStorage.getItem('ethno_playlists')) || {};
 let activePlaylistTab = 'ALL';
 
+// --- BOTÓN PARA OCULTAR / MOSTRAR TODA LA PLAYLIST ---
+const playlistDeck = document.querySelector('.playlist-deck');
+const playlistTitleBar = playlistDeck?.querySelector('.title-bar');
+if (playlistDeck && playlistTitleBar) {
+    const btnTogglePl = document.createElement('button');
+    btnTogglePl.id = 'btn-toggle-playlist';
+    btnTogglePl.className = 'mini-btn';
+    btnTogglePl.textContent = '👁 OCULTAR';
+
+    const setPlaylistVisibility = (hidden) => {
+        Array.from(playlistDeck.children).forEach(child => {
+            if (child !== playlistTitleBar) {
+                child.classList.toggle('hidden', hidden);
+            }
+        });
+        btnTogglePl.textContent = hidden ? '👁 MOSTRAR' : '👁 OCULTAR';
+        localStorage.setItem('ethno_playlist_hidden', hidden ? '1' : '0');
+    };
+
+    btnTogglePl.addEventListener('click', () => {
+        const isCurrentlyHidden = btnTogglePl.textContent.includes('MOSTRAR');
+        setPlaylistVisibility(!isCurrentlyHidden);
+    });
+
+    playlistTitleBar.appendChild(btnTogglePl);
+
+    // Restaurar estado oculto/visible guardado
+    if (localStorage.getItem('ethno_playlist_hidden') === '1') {
+        setPlaylistVisibility(true);
+    }
+}
+
 const plBar = document.createElement('div');
 plBar.style.cssText = 'display:flex; gap:4px; overflow-x:auto; margin-bottom:6px; padding-bottom:2px;';
 const searchInputEl = document.getElementById('playlist-search');
@@ -907,11 +939,12 @@ function renderPlaylist(filterText = '') {
         appendPlaylistBatch();
     }
 
-    // Desplazar suavemente la lista para centrar el tema que está sonando
+    // Desplazar solo dentro de la caja de playlist sin mover la pantalla principal
     const playingLi = playlistEl.querySelector('li.playing');
     if (playingLi) {
-        playingLi.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        playlistEl.scrollTop = playingLi.offsetTop - playlistEl.offsetTop - (playlistEl.clientHeight / 2);
     }
+
 }
 
 renderPlaylistTabs();
@@ -1168,22 +1201,49 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// Evitar que el navegador restaure el scroll abajo al recargar
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
+    window.scrollTo(0, 0);
+
     if (!('showDirectoryPicker' in window)) return;
     try {
         const savedHandle = await getSavedDirHandle();
         if (!savedHandle) return;
 
-        if ((await savedHandle.queryPermission({ mode: 'read' })) === 'granted') {
+        let perm = await savedHandle.queryPermission({ mode: 'read' });
+        if (perm !== 'granted') {
+            // Intenta solicitar permiso directamente; si el navegador exige toque, pide el permiso al primer clic en pantalla
+            try {
+                perm = await savedHandle.requestPermission({ mode: 'read' });
+            } catch {
+                perm = 'prompt';
+            }
+        }
+
+        if (perm === 'granted') {
             await loadFromDirectoryHandle(savedHandle, false);
+            window.scrollTo(0, 0);
         } else {
-            titleEl.textContent = `Toca aquí para reconectar: "${savedHandle.name}"`;
+            titleEl.textContent = `Toca para activar: "${savedHandle.name}"`;
             playlistEl.innerHTML = `<li id="btn-reconnect-folder" style="color: var(--screen-text); text-align: center; font-weight: bold; padding: 14px;">📂 RECONECTAR CARPETA "${savedHandle.name.toUpperCase()}"</li>`;
 
-            document.getElementById('btn-reconnect-folder').addEventListener('click', async () => {
-                const status = await savedHandle.requestPermission({ mode: 'read' });
-                if (status === 'granted') await loadFromDirectoryHandle(savedHandle, false);
-            });
+            const unlockFolderOnce = async () => {
+                document.removeEventListener('pointerdown', unlockFolderOnce);
+                try {
+                    const status = await savedHandle.requestPermission({ mode: 'read' });
+                    if (status === 'granted') {
+                        await loadFromDirectoryHandle(savedHandle, false);
+                        window.scrollTo(0, 0);
+                    }
+                } catch (e) {}
+            };
+
+            document.getElementById('btn-reconnect-folder')?.addEventListener('click', unlockFolderOnce);
+            document.addEventListener('pointerdown', unlockFolderOnce, { once: true });
         }
     } catch (err) {
         console.warn('Error al restaurar carpeta:', err);
@@ -1337,3 +1397,235 @@ if (btnForceUpdate) {
         window.location.reload(true);
     });
 }
+
+// --- SELECTOR DE IDIOMAS (SIEMPRE INICIA EN CASTELLANO POR DEFECTO) ---
+const translations = {
+    es: {
+        themes: ['Aguayo Nocturno', 'Sol del Altiplano', 'Cerámica Terracota'],
+        loop: 'BUCLE:',
+        tuner: '✓ AFINADOR',
+        eqTitle: '❖ EQ & ESTUDIO DSP',
+        eqFlat: 'Plano (Flat)',
+        compOff: 'COMPRESOR: OFF',
+        compOn: 'COMPRESOR: ON',
+        crossOff: 'CROSSFADE: OFF',
+        crossOn: 'CROSSFADE: ON',
+        voiceNormal: '🎤 VOZ: NORMAL',
+        voiceKaraoke: '🎤 KARAOKE: ON',
+        levelAuto: '🔊 NIVEL: AUTO',
+        levelOff: '🔊 NIVEL: OFF',
+        sleepOff: '⏱ Sleep Timer: OFF',
+        sleepMins: (m) => `⏱ Apagar en ${m} min`,
+        bpmMeasure: 'MEDIR BPM',
+        metroOff: '⏱ METRÓNOMO: OFF',
+        metroOn: '⏱ METRÓNOMO: ON',
+        addFiles: '+ ARCHIVOS',
+        addFolder: '+ CARPETA',
+        hidePl: '👁 OCULTAR',
+        showPl: '👁 MOSTRAR',
+        newPl: '💾 NUEVA PLAYLIST',
+        allTab: '📚 TODO',
+        emptyPl: '🧹 VACIAR PLAYLIST',
+        delPl: '🗑 BORRAR LISTA',
+        searchPlaceholder: 'Buscar canción en la lista...',
+        emptyTitle: 'Lista vacía. Carga música...',
+        emptyMsg: 'Carga archivos o una carpeta completa de música',
+                speedLabel: 'VELOCIDAD:',
+        echoLabel: 'ECO:',
+        bassLabel: 'GRAVES:',
+        reverbLabel: 'REVERB:',
+        reverbOpts: ['Sin Reverb', 'Peña Andina', 'Templo Inca', 'Valle Elqui'],
+        pitchLabel: 'TONO:'
+    },
+    fr: {
+        themes: ['Aguayo Nocturne', 'Soleil de l’Altiplano', 'Céramique Terracotta'],
+        loop: 'BOUCLE:',
+        tuner: '✓ ACCORDEUR',
+        eqTitle: '❖ ÉQ & STUDIO DSP',
+        eqFlat: 'Plat (Flat)',
+        compOff: 'COMPRESSEUR: OFF',
+        compOn: 'COMPRESSEUR: ON',
+        crossOff: 'FONDU: OFF',
+        crossOn: 'FONDU: ON',
+        voiceNormal: '🎤 VOIX: NORMALE',
+        voiceKaraoke: '🎤 KARAOKÉ: ON',
+        levelAuto: '🔊 NIVEAU: AUTO',
+        levelOff: '🔊 NIVEAU: OFF',
+        sleepOff: '⏱ Minuterie: OFF',
+        sleepMins: (m) => `⏱ Arrêt dans ${m} min`,
+        bpmMeasure: 'MESURER BPM',
+        metroOff: '⏱ MÉTRONOME: OFF',
+        metroOn: '⏱ MÉTRONOME: ON',
+        addFiles: '+ FICHIERS',
+        addFolder: '+ DOSSIER',
+        hidePl: '👁 MASQUER',
+        showPl: '👁 AFFICHER',
+        newPl: '💾 NOUVELLE LISTE',
+        allTab: '📚 TOUT',
+        emptyPl: '🧹 VIDER LA LISTE',
+        delPl: '🗑 SUPPRIMER LISTE',
+        searchPlaceholder: 'Rechercher un morceau...',
+        emptyTitle: 'Liste vide. Chargez de la musique...',
+        emptyMsg: 'Chargez des fichiers ou un dossier complet de musique',
+                speedLabel: 'VITESSE:',
+        echoLabel: 'ÉCHO:',
+        bassLabel: 'BASSES:',
+        reverbLabel: 'RÉVERB:',
+        reverbOpts: ['Sans Réverb', 'Peña Andine', 'Temple Inca', 'Vallée d’Elqui'],
+        pitchLabel: 'TONALITÉ:'
+    },
+    en: {
+        themes: ['Nocturnal Aguayo', 'Altiplano Sun', 'Terracotta Ceramic'],
+        loop: 'LOOP:',
+        tuner: '✓ TUNER',
+        eqTitle: '❖ EQ & DSP STUDIO',
+        eqFlat: 'Flat',
+        compOff: 'COMPRESSOR: OFF',
+        compOn: 'COMPRESSOR: ON',
+        crossOff: 'CROSSFADE: OFF',
+        crossOn: 'CROSSFADE: ON',
+        voiceNormal: '🎤 VOCAL: NORMAL',
+        voiceKaraoke: '🎤 KARAOKE: ON',
+        levelAuto: '🔊 LEVEL: AUTO',
+        levelOff: '🔊 LEVEL: OFF',
+        sleepOff: '⏱ Sleep Timer: OFF',
+        sleepMins: (m) => `⏱ Sleep in ${m} min`,
+        bpmMeasure: 'MEASURE BPM',
+        metroOff: '⏱ METRONOME: OFF',
+        metroOn: '⏱ METRONOME: ON',
+        addFiles: '+ FILES',
+        addFolder: '+ FOLDER',
+        hidePl: '👁 HIDE',
+        showPl: '👁 SHOW',
+        newPl: '💾 NEW PLAYLIST',
+        allTab: '📚 ALL',
+        emptyPl: '🧹 EMPTY PLAYLIST',
+        delPl: '🗑 DELETE LIST',
+        searchPlaceholder: 'Search song in list...',
+        emptyTitle: 'Empty list. Load music...',
+        emptyMsg: 'Load audio files or a full music folder',
+                speedLabel: 'SPEED:',
+        echoLabel: 'ECHO:',
+        bassLabel: 'BASS:',
+        reverbLabel: 'REVERB:',
+        reverbOpts: ['No Reverb', 'Andean Peña', 'Inca Temple', 'Elqui Valley'],
+        pitchLabel: 'PITCH:'
+    }
+};
+
+let currentLang = 'es';
+
+function applyLanguage(lang) {
+    currentLang = translations[lang] ? lang : 'es';
+    const t = translations[currentLang];
+
+    // Temas
+    const themeOpts = document.querySelectorAll('#theme-selector option');
+    themeOpts.forEach((opt, i) => { if (t.themes[i]) opt.textContent = t.themes[i]; });
+
+    // Barra músico
+    const abLabel = document.querySelector('.ab-group span');
+    if (abLabel) abLabel.textContent = t.loop;
+    const tunerBtn = document.getElementById('btn-tuner-toggle');
+    if (tunerBtn) tunerBtn.textContent = t.tuner;
+
+    // Panel EQ y DSP
+    const eqBrand = document.querySelector('.eq-deck .title-bar span');
+    if (eqBrand) eqBrand.textContent = t.eqTitle;
+    const flatOpt = document.querySelector('#eq-presets option[value="flat"]');
+    if (flatOpt) flatOpt.textContent = t.eqFlat;
+
+    const compBtn = document.getElementById('btn-comp');
+    if (compBtn) compBtn.textContent = compressorEnabled ? t.compOn : t.compOff;
+
+    const crossBtn = document.getElementById('btn-crossfade');
+    if (crossBtn) crossBtn.textContent = crossfadeEnabled ? t.crossOn : t.crossOff;
+
+    const karaokeBtn = document.getElementById('btn-karaoke');
+    if (karaokeBtn) karaokeBtn.textContent = vocalCutEnabled ? t.voiceKaraoke : t.voiceNormal;
+
+    const rgBtn = document.getElementById('btn-replaygain');
+    if (rgBtn) rgBtn.textContent = autoGainEnabled ? t.levelAuto : t.levelOff;
+
+    const sleepOpts = document.querySelectorAll('#sleep-timer-select option');
+    sleepOpts.forEach(opt => {
+        opt.textContent = opt.value === '0' ? t.sleepOff : t.sleepMins(opt.value);
+    });
+
+    const bpmBtn = document.getElementById('btn-detect-bpm');
+    if (bpmBtn) bpmBtn.textContent = t.bpmMeasure;
+
+    const metroBtn = document.getElementById('btn-metronome');
+    if (metroBtn) metroBtn.textContent = metronomeActive ? t.metroOn : t.metroOff;
+
+    // Playlist y botones de carga
+    const lblFiles = document.querySelector('label[for="file-input"]');
+    if (lblFiles) lblFiles.textContent = t.addFiles;
+
+    const lblFolder = document.querySelector('label[for="folder-input"]');
+    if (lblFolder) lblFolder.textContent = t.addFolder;
+
+    const togglePlBtn = document.getElementById('btn-toggle-playlist');
+    if (togglePlBtn) {
+        const isHidden = localStorage.getItem('ethno_playlist_hidden') === '1';
+        togglePlBtn.textContent = isHidden ? t.showPl : t.hidePl;
+    }
+
+    const searchEl = document.getElementById('playlist-search');
+    if (searchEl) searchEl.placeholder = t.searchPlaceholder;
+
+    // Actualizar pestañas dinámicas de playlist
+    plBar.querySelectorAll('button').forEach(btn => {
+        if (btn.textContent.includes('NUEVA') || btn.textContent.includes('NOUVELLE') || btn.textContent.includes('NEW')) {
+            btn.textContent = t.newPl;
+        } else if (btn.textContent.includes('TODO') || btn.textContent.includes('TOUT') || btn.textContent.includes('ALL')) {
+            btn.textContent = `${t.allTab} (${fullLibrary.length})`;
+        } else if (btn.textContent.includes('VACIAR') || btn.textContent.includes('VIDER') || btn.textContent.includes('EMPTY')) {
+            btn.textContent = t.emptyPl;
+        } else if (btn.textContent.includes('BORRAR') || btn.textContent.includes('SUPPRIMER') || btn.textContent.includes('DELETE')) {
+            btn.textContent = t.delPl;
+        }
+    });
+
+    if (playlist.length === 0) {
+        titleEl.textContent = t.emptyTitle;
+        const emptyLi = playlistEl.querySelector('.empty-msg');
+        if (emptyLi) emptyLi.textContent = t.emptyMsg;
+    }
+        // Etiquetas internas de Velocidad, Eco, Graves, Reverb y Tono
+    const updateFxLabel = (spanId, newText) => {
+        const valEl = document.getElementById(spanId);
+        if (valEl && valEl.parentElement && valEl.parentElement.firstChild) {
+            valEl.parentElement.firstChild.textContent = `${newText} `;
+        }
+    };
+
+    updateFxLabel('speed-val', t.speedLabel);
+    updateFxLabel('echo-val', t.echoLabel);
+    updateFxLabel('bass-val', t.bassLabel);
+    updateFxLabel('pitch-val', t.pitchLabel);
+
+    const reverbSelect = document.getElementById('reverb-select');
+    if (reverbSelect) {
+        if (reverbSelect.previousElementSibling) {
+            reverbSelect.previousElementSibling.textContent = t.reverbLabel;
+        }
+        reverbSelect.querySelectorAll('option').forEach((opt, i) => {
+            if (t.reverbOpts[i]) opt.textContent = t.reverbOpts[i];
+        });
+    }
+
+}
+
+const langSelector = document.getElementById('lang-selector');
+if (langSelector) {
+    langSelector.value = 'es'; // Siempre inicia en castellano por defecto
+    langSelector.addEventListener('change', (e) => applyLanguage(e.target.value));
+}
+
+// Reaplicar idioma activo cada vez que se redibujan las pestañas de playlist
+const origRenderPlaylistTabs = renderPlaylistTabs;
+renderPlaylistTabs = function() {
+    origRenderPlaylistTabs();
+    if (currentLang !== 'es') applyLanguage(currentLang);
+};
