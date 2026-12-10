@@ -244,10 +244,18 @@ document.getElementById('btn-save-eq').addEventListener('click', () => {
     alert('Curva guardada en "★ Mi Preset"');
 });
 
+// Ocultar controles EQ/DSP al inicio si está en OFF
+const eqBodyElements = document.querySelectorAll('.eq-deck .eq-sliders, .eq-deck .dsp-effects');
+eqBodyElements.forEach(el => el.classList.add('hidden'));
+
 document.getElementById('btn-eq-toggle').addEventListener('click', (e) => {
     eqEnabled = !eqEnabled;
     e.target.classList.toggle('active-led', eqEnabled);
     e.target.textContent = eqEnabled ? 'ON' : 'OFF';
+    
+    // Muestra u oculta el cuerpo del panel EQ y DSP
+    eqBodyElements.forEach(el => el.classList.toggle('hidden', !eqEnabled));
+
     const sliders = eqContainer.querySelectorAll('input');
     filters.forEach((filter, idx) => {
         filter.gain.value = eqEnabled ? parseFloat(sliders[idx].value) : 0;
@@ -749,8 +757,22 @@ function renderPlaylistTabs() {
         plBar.appendChild(btn);
     });
 
-    // Botón para borrar la playlist activa
+    // Botones para vaciar o borrar la playlist activa
     if (activePlaylistTab !== 'ALL') {
+        const btnEmptyPl = document.createElement('button');
+        btnEmptyPl.className = 'mini-btn';
+        btnEmptyPl.style.borderColor = '#f59e0b';
+        btnEmptyPl.style.color = '#f59e0b';
+        btnEmptyPl.textContent = '🧹 VACIAR PLAYLIST';
+        btnEmptyPl.onclick = () => {
+            if (confirm(`¿Vaciar todos los temas de "${activePlaylistTab}"?`)) {
+                customPlaylists[activePlaylistTab] = [];
+                localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+                switchPlaylistTab(activePlaylistTab);
+            }
+        };
+        plBar.appendChild(btnEmptyPl);
+
         const btnDel = document.createElement('button');
         btnDel.className = 'mini-btn';
         btnDel.style.borderColor = '#dc2626';
@@ -784,6 +806,45 @@ let renderedCount = 0;
 let currentFilteredList = new Array();
 const PAGE_SIZE = 150;
 
+function removeTrackAt(indexToRemove) {
+    const removedTrack = playlist[indexToRemove];
+    if (!removedTrack) return;
+
+    // Si estamos dentro de una playlist personalizada, la quitamos también de ahí
+    if (activePlaylistTab !== 'ALL' && customPlaylists[activePlaylistTab]) {
+        customPlaylists[activePlaylistTab] = customPlaylists[activePlaylistTab].filter(
+            name => name !== removedTrack.name
+        );
+        localStorage.setItem('ethno_playlists', JSON.stringify(customPlaylists));
+        renderPlaylistTabs();
+    } else {
+        // Si estamos en TODO, la quitamos de la biblioteca cargada
+        fullLibrary = fullLibrary.filter(t => t !== removedTrack);
+        renderPlaylistTabs();
+    }
+
+    playlist.splice(indexToRemove, 1);
+
+    // Ajustar reproducción si se eliminó la pista actual o una anterior
+    if (indexToRemove === currentIndex) {
+        audio.pause();
+        audio.src = '';
+        if (playlist.length > 0) {
+            const nextIdx = Math.min(indexToRemove, playlist.length - 1);
+            loadTrack(nextIdx, 0, !audio.paused);
+        } else {
+            currentIndex = -1;
+            titleEl.textContent = 'Lista vacía. Carga música...';
+            timeEl.textContent = '00:00';
+            formatBadge.textContent = 'READY';
+        }
+    } else if (indexToRemove < currentIndex) {
+        currentIndex--;
+    }
+
+    renderPlaylist(document.getElementById('playlist-search').value.toLowerCase());
+}
+
 function appendPlaylistBatch() {
     const fragment = document.createDocumentFragment();
     const limit = Math.min(renderedCount + PAGE_SIZE, currentFilteredList.length);
@@ -791,9 +852,25 @@ function appendPlaylistBatch() {
     for (let i = renderedCount; i < limit; i++) {
         const item = currentFilteredList[i];
         const li = document.createElement('li');
-        li.textContent = `${item.realIndex + 1}. ${item.track.name}`;
+        li.className = 'playlist-row';
         if (item.realIndex === currentIndex) li.classList.add('playing');
-        li.addEventListener('click', () => loadTrack(item.realIndex));
+
+        const spanTitle = document.createElement('span');
+        spanTitle.className = 'track-row-title';
+        spanTitle.textContent = `${item.realIndex + 1}. ${item.track.name}`;
+        spanTitle.addEventListener('click', () => loadTrack(item.realIndex));
+
+        const btnRemove = document.createElement('button');
+        btnRemove.className = 'btn-remove-track';
+        btnRemove.title = 'Eliminar canción';
+        btnRemove.textContent = '✕';
+        btnRemove.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeTrackAt(item.realIndex);
+        });
+
+        li.appendChild(spanTitle);
+        li.appendChild(btnRemove);
         fragment.appendChild(li);
     }
 
