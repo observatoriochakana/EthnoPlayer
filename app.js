@@ -327,13 +327,20 @@ document.getElementById('btn-crossfade').addEventListener('click', (e) => {
 const dspContainer = document.querySelector('.dsp-effects');
 const proRack = document.createElement('div');
 proRack.style.cssText = 'display:flex; flex-direction:column; gap:6px; margin-top:4px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;';
+
 proRack.innerHTML = `
-    <div class="fx-box">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span>TONO: <b id="pitch-val">0 st</b></span>
-            <button id="btn-432hz" class="mini-btn" style="padding:1px 5px;">440 Hz</button>
+    <div class="fx-row">
+        <div class="fx-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span>TONO: <b id="pitch-val">0 st</b></span>
+                <button id="btn-432hz" class="mini-btn" style="padding:1px 5px;">440 Hz</button>
+            </div>
+            <input type="range" id="pitch-slider" min="-6" max="6" step="1" value="0">
         </div>
-        <input type="range" id="pitch-slider" min="-6" max="6" step="1" value="0">
+        <div class="fx-box">
+            <span>BOOST VOL: <b id="boost-val">100%</b></span>
+            <input type="range" id="boost-slider" min="1" max="2.5" step="0.05" value="1">
+        </div>
     </div>
     <div class="dsp-toggles">
         <button id="btn-karaoke" class="toggle-btn">🎤 VOZ: NORMAL</button>
@@ -352,6 +359,22 @@ proRack.innerHTML = `
         <span id="sleep-countdown" style="color:var(--screen-text); font-size:0.65rem;"></span>
     </div>
 `;
+
+let volumeBoostFactor = 1.0;
+
+function applyMasterVolume() {
+    if (!gainNode) return;
+    const baseVol = parseFloat(document.getElementById('volume-slider').value);
+    const karaokeComp = vocalCutEnabled ? 0.85 : 1.0;
+    gainNode.gain.value = baseVol * volumeBoostFactor * karaokeComp;
+}
+
+document.getElementById('boost-slider').addEventListener('input', (e) => {
+    volumeBoostFactor = parseFloat(e.target.value);
+    document.getElementById('boost-val').textContent = `${Math.round(volumeBoostFactor * 100)}%`;
+    applyMasterVolume();
+});
+
 dspContainer.appendChild(proRack);
 
 document.getElementById('pitch-slider').addEventListener('input', (e) => {
@@ -374,10 +397,8 @@ document.getElementById('btn-karaoke').addEventListener('click', (e) => {
     e.target.textContent = vocalCutEnabled ? '🎤 KARAOKE: ON' : '🎤 VOZ: NORMAL';
     invGainNode.gain.value = vocalCutEnabled ? -1.0 : 0;
     // Compensa levemente el nivel para que los bajos no saturen al sumar canales
-    if (gainNode) {
-        const baseVol = parseFloat(document.getElementById('volume-slider').value);
-        gainNode.gain.value = vocalCutEnabled ? baseVol * 0.85 : baseVol;
-    }
+    applyMasterVolume();
+
 });
 
 document.getElementById('btn-replaygain').addEventListener('click', (e) => {
@@ -410,15 +431,17 @@ document.getElementById('sleep-timer-select').addEventListener('change', (e) => 
         secondsLeft--;
         label.textContent = formatTime(secondsLeft);
         if (secondsLeft <= 10 && gainNode && secondsLeft > 0) {
-            gainNode.gain.value = (secondsLeft / 10) * parseFloat(document.getElementById('volume-slider').value);
+            const targetVol = parseFloat(document.getElementById('volume-slider').value) * volumeBoostFactor;
+            gainNode.gain.value = (secondsLeft / 10) * targetVol;
         }
         if (secondsLeft <= 0) {
             clearInterval(sleepInterval);
             audio.pause();
             label.textContent = '💤';
             e.target.value = '0';
-            if (gainNode) gainNode.gain.value = parseFloat(document.getElementById('volume-slider').value);
+            applyMasterVolume();
         }
+
     }, 1000);
 });
 
@@ -1086,8 +1109,7 @@ audio.addEventListener('timeupdate', () => {
 
 seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
 document.getElementById('volume-slider').addEventListener('input', (e) => { if (gainNode) gainNode.gain.value = parseFloat(e.target.value); });
-document.getElementById('pan-slider').addEventListener('input', (e) => { if (panNode) panNode.pan.value = parseFloat(e.target.value); });
-document.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
+translationsdocument.getElementById('theme-selector').addEventListener('change', (e) => { document.body.className = e.target.value; });
 
 document.getElementById('visualizer').addEventListener('click', () => { visMode = (visMode + 1) % 5; });
 
@@ -1401,6 +1423,7 @@ if (btnForceUpdate) {
 // --- SELECTOR DE IDIOMAS (SIEMPRE INICIA EN CASTELLANO POR DEFECTO) ---
 const translations = {
     es: {
+        boostLabel: 'BOOST VOL:',
         themes: ['Aguayo Nocturno', 'Sol del Altiplano', 'Cerámica Terracota'],
         loop: 'BUCLE:',
         tuner: '✓ AFINADOR',
@@ -1438,6 +1461,7 @@ const translations = {
         pitchLabel: 'TONO:'
     },
     fr: {
+        boostLabel: 'BOOST VOL:',
         themes: ['Aguayo Nocturne', 'Soleil de l’Altiplano', 'Céramique Terracotta'],
         loop: 'BOUCLE:',
         tuner: '✓ ACCORDEUR',
