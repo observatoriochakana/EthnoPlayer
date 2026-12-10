@@ -1312,3 +1312,28 @@ document.getElementById('btn-metronome').addEventListener('click', (e) => {
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
+
+// --- BOTÓN ACTUALIZAR APP (LIMPIAR CACHÉ PWA Y RECARGAR) ---
+const btnForceUpdate = document.getElementById('btn-force-update');
+if (btnForceUpdate) {
+    btnForceUpdate.addEventListener('click', async () => {
+        btnForceUpdate.textContent = '⏳';
+        try {
+            if ('serviceWorker' in navigator) {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                for (const reg of registrations) {
+                    await reg.unregister();
+                }
+            }
+            if ('caches' in window) {
+                const cacheNames = await caches.keys();
+                for (const name of cacheNames) {
+                    await caches.delete(name);
+                }
+            }
+        } catch (err) {
+            console.error('Error al limpiar caché:', err);
+        }
+        window.location.reload(true);
+    });
+}
