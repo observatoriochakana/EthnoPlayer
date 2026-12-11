@@ -692,3 +692,168 @@ body {
 .winamp-rack {
     width: 100% !important;
 }
+
+/* =========================================================
+   ACABADO HARDWARE 3D ANALÓGICO Y TEXTURA ARTESANAL ANDINA
+   ========================================================= */
+
+/* 1. Fondo general con iluminación ambiental de estudio */
+body {
+    background: radial-gradient(circle at 50% 25%, #2b1a12 0%, #0d0806 85%) !important;
+}
+
+/* 2. Chasis principal con vetas sutiles de madera tallada y bisel metálico */
+.winamp-rack {
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.015) 0px,
+            rgba(255, 255, 255, 0.015) 2px,
+            transparent 2px,
+            transparent 9px
+        ),
+        linear-gradient(145deg, #332118 0%, #160e0a 48%, #261811 100%) !important;
+    border: 2px solid #a86e38 !important;
+    box-shadow:
+        0 25px 55px rgba(0, 0, 0, 0.95),
+        0 0 0 4px #120b08,
+        0 0 0 5px rgba(217, 155, 56, 0.35),
+        inset 0 2px 3px rgba(255, 225, 175, 0.35),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.92) !important;
+}
+
+/* 3. Módulos internos con profundidad real y tornillos/remaches en esquinas */
+.module,
+section {
+    background: linear-gradient(180deg, #241812 0%, #110b08 100%) !important;
+    border: 1.5px solid #6e4726 !important;
+    box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.95),
+        inset 0 -1px 1px rgba(255, 210, 150, 0.2),
+        0 4px 10px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* 4. Barras de título con franja tejida andina y brillo biselado */
+.title-bar {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.35) 100%),
+                linear-gradient(90deg, var(--border-weave) 0%, var(--accent-secondary) 50%, var(--border-weave) 100%) !important;
+    border: 1px solid rgba(255, 215, 150, 0.35) !important;
+    border-radius: 6px !important;
+    box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+    overflow: hidden;
+}
+
+/* Cenefa geométrica andina sutil en el borde inferior de cada barra de título */
+.title-bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: repeating-linear-gradient(
+        90deg,
+        #f4d35e 0px, #f4d35e 6px,
+        #dc2626 6px, #dc2626 12px,
+        #38bdf8 12px, #38bdf8 18px,
+        #22c55e 18px, #22c55e 24px
+    );
+    opacity: 0.85;
+}
+
+/* 5. Pantalla LCD con efecto cristal retroiluminado y rejilla sutil */
+.display-screen {
+    position: relative;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(244, 211, 94, 0.09) 0%, transparent 70%),
+        linear-gradient(180deg, #060a07 0%, #0d1610 100%) !important;
+    border: 2px solid #5c3d24 !important;
+    box-shadow:
+        inset 0 6px 16px rgba(0, 0, 0, 0.98),
+        inset 0 0 18px rgba(224, 159, 62, 0.08),
+        0 1px 0 rgba(255, 215, 160, 0.25) !important;
+}
+
+/* Reflejo superior de vidrio en la pantalla */
+.display-screen::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 45%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 100%);
+    pointer-events: none;
+    border-radius: 8px 8px 0 0;
+}
+
+/* 6. Botones táctiles 3D con efecto presión física */
+.transport-controls button,
+.ab-loop-bar button,
+.toggle-btn,
+.mini-btn,
+.file-btn {
+    background: linear-gradient(180deg, #422e23 0%, #241812 55%, #170f0b 100%) !important;
+    border: 1px solid #8c5e35 !important;
+    box-shadow:
+        0 4px 0 #090604,
+        0 5px 8px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 230, 185, 0.32) !important;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease !important;
+}
+
+.transport-controls button:hover,
+.mini-btn:hover,
+.file-btn:hover,
+.toggle-btn:hover {
+    filter: brightness(1.18);
+    border-color: #ffd166 !important;
+}
+
+.transport-controls button:active,
+.mini-btn:active,
+.file-btn:active,
+.toggle-btn:active {
+    transform: translateY(3px) !important;
+    box-shadow:
+        0 1px 0 #090604,
+        inset 0 2px 4px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* 7. Botones activos con brillo LED cálido */
+.mini-btn.active,
+.toggle-btn.active,
+.active-led {
+    background: linear-gradient(180deg, #ffd166 0%, #f4a261 45%, #c86419 100%) !important;
+    color: #140c07 !important;
+    border-color: #fff3b0 !important;
+    box-shadow:
+        0 3px 0 #5c2b08,
+        0 0 12px rgba(244, 162, 97, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+/* 8. Faders / Sliders horizontales con carril hundido */
+input[type="range"] {
+    height: 6px;
+    border-radius: 4px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 9. Caja de Playlist hundida con borde interior */
+#playlist-items {
+    background: linear-gradient(180deg, #070b08 0%, #0d140f 100%) !important;
+    border: 1.5px solid #4a311d !important;
+    box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.95) !important;
+    border-radius: 8px !important;
+}
+
+/* 10. Apartado Donaciones con marco bronce satinado */
+.donations-footer {
+    background: linear-gradient(180deg, rgba(45, 30, 21, 0.7) 0%, rgba(18, 11, 8, 0.9) 100%) !important;
+    border: 1px solid #7a502b !important;
+    box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.2), 0 3px 8px rgba(0, 0, 0, 0.6) !important;
+}
