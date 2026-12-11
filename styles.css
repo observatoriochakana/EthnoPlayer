@@ -857,3 +857,121 @@ input[type="range"] {
     border: 1px solid #7a502b !important;
     box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.2), 0 3px 8px rgba(0, 0, 0, 0.6) !important;
 }
+
+/* =========================================================
+   DISEÑO ADAPTATIVO UNIVERSAL (MÓVIL, TABLET, LAPTOP Y 4K)
+   ========================================================= */
+
+/* 1. Escala fluida según el ancho y alto del dispositivo */
+html {
+    font-size: clamp(13px, 1.1vw + 10px, 18px);
+}
+
+body {
+    padding: clamp(4px, 1.5vw, 24px) !important;
+    min-height: 100dvh !important;
+    justify-content: center !important;
+}
+
+/* 2. Contenedor principal fluido sin límites rígidos */
+.winamp-rack {
+    width: 100% !important;
+    max-width: min(98vw, 1360px) !important;
+    padding: clamp(10px, 1.8vw, 24px) !important;
+    gap: clamp(8px, 1.2vw, 16px) !important;
+    grid-template-columns: 1fr !important;
+    grid-template-areas:
+        "main"
+        "eq"
+        "playlist" !important;
+}
+
+/* 3. Tablets en horizontal y Laptops (768px a 1279px): 2 columnas equilibradas */
+@media (min-width: 768px) {
+    .winamp-rack {
+        grid-template-columns: minmax(340px, 1.1fr) minmax(300px, 0.9fr) !important;
+        grid-template-areas:
+            "main playlist"
+            "eq   playlist" !important;
+        align-items: start !important;
+    }
+
+    .playlist-deck {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #playlist-items {
+        flex: 1;
+        max-height: clamp(320px, 62dvh, 720px) !important;
+    }
+}
+
+/* 4. Monitores grandes y pantallas panorámicas (1280px en adelante): 3 columnas estilo consola de estudio */
+@media (min-width: 1280px) {
+    .winamp-rack {
+        max-width: min(95vw, 1520px) !important;
+        grid-template-columns: 1.05fr 1fr 1fr !important;
+        grid-template-areas:
+            "main eq playlist" !important;
+        align-items: stretch !important;
+    }
+
+    #playlist-items {
+        max-height: clamp(420px, 68dvh, 800px) !important;
+    }
+}
+
+/* 5. Teléfonos muy estrechos (menos de 380px) */
+@media (max-width: 380px) {
+    .winamp-rack {
+        padding: 8px !important;
+        border-radius: 10px !important;
+    }
+
+    .transport-controls {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 5px !important;
+    }
+
+    .volume-pan-row {
+        flex-direction: column !important;
+        gap: 6px !important;
+    }
+
+    .fx-row,
+    .dsp-toggles {
+        grid-template-columns: 1fr !important;
+    }
+
+    .chakana-corner {
+        width: 16px !important;
+        height: 16px !important;
+    }
+}
+
+/* 6. Pantallas bajas en modo horizontal (móvil girado / landscape) */
+@media (max-height: 520px) and (orientation: landscape) {
+    .winamp-rack {
+        grid-template-columns: 1fr 1fr !important;
+        grid-template-areas:
+            "main playlist"
+            "eq   playlist" !important;
+    }
+
+    #playlist-items {
+        max-height: 55dvh !important;
+    }
+}
+
+/* 7. Modales siempre adaptados al borde seguro de cualquier pantalla */
+.auth-overlay {
+    padding: clamp(10px, 3vw, 24px) !important;
+}
+
+.auth-box {
+    max-width: min(92vw, 440px) !important;
+    max-height: 88dvh !important;
+    overflow-y: auto;
+}
