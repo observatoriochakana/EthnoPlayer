@@ -2262,3 +2262,48 @@ applyLanguage = function(lang) {
 };
 
 renderGuideModal('es');
+
+// --- GESTIÓN INTELIGENTE DE INTERRUPCIONES (NOTIFICACIONES VS LLAMADAS) ---
+let wasPlayingBeforeCall = false;
+
+// 1. Mantener el AudioContext activo frente a notificaciones o cambios de foco
+setInterval(() => {
+    if (!audio.paused && audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
+}, 1500);
+
+// 2. Detectar cuando el sistema operativo (ej. una llamada entrante) pausa el audio
+audio.addEventListener('pause', () => {
+    // Si la pausa no fue causada por el usuario pulsando Pausa/Stop o fin de pista
+    if (!audio.ended && audio.currentTime > 0 && audio.currentTime < audio.duration) {
+        wasPlayingBeforeCall = true;
+    }
+    if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'paused';
+    }
+});
+
+// 3. Limpiar bandera si el usuario pulsa Pausa o Stop manualmente
+document.getElementById('btn-pause')?.addEventListener('click', () => {
+    wasPlayingBeforeCall = false;
+});
+document.getElementById('btn-stop')?.addEventListener('click', () => {
+    wasPlayingBeforeCall = false;
+});
+
+// 4. Al volver a la app tras finalizar la llamada, reanudar el motor si quedó listo
+document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {});
+    }
+});
+
+// 5. Permitir reanudar con un toque en controles multimedia / auriculares tras una llamada
+if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', async () => {
+        if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+        audio.play();
+        wasPlayingBeforeCall = false;
+    });
+}
