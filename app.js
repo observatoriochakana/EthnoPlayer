@@ -1516,6 +1516,23 @@ const translations = {
         tuner: '✓ AFINADOR',
         eqTitle: '❖ EQ & ESTUDIO DSP',
         eqFlat: 'Plano (Flat)',
+                eqPresetNames: [
+            'Plano (Flat)',
+            'Andina (Charango & Quena)',
+            'Árabe (Oud & Percusión)',
+            'Africana (Djembé & Kora)',
+            'Flamenco / Guitarra Criolla',
+            'Celta (Flauta & Violín)',
+            'Blues (Armónica & Calidez)',
+            'Rock (Guitarras & Pegada)',
+            'Clásica / Orquesta',
+            'Jazz (Contrabajo & Metales)',
+            'Bombo Legüero (Sub-Bass)',
+            'Electrónica / Club',
+            'Voz / Podcast',
+            '★ Mi Preset'
+        ],
+
         compOff: 'COMPRESOR: OFF',
         compOn: 'COMPRESOR: ON',
         crossOff: 'CROSSFADE: OFF',
@@ -1554,6 +1571,23 @@ const translations = {
         tuner: '✓ ACCORDEUR',
         eqTitle: '❖ ÉQ & STUDIO DSP',
         eqFlat: 'Plat (Flat)',
+                eqPresetNames: [
+            'Plat (Flat)',
+            'Andine (Charango & Quena)',
+            'Arabe (Oud & Percussions)',
+            'Africaine (Djembé & Kora)',
+            'Flamenco / Guitare Espagnole',
+            'Celtique (Flûte & Violon)',
+            'Blues (Harmonica & Chaleur)',
+            'Rock (Guitares & Punch)',
+            'Classique / Orchestre',
+            'Jazz (Contrebasse & Cuivres)',
+            'Bombo Legüero (Sub-Basses)',
+            'Électronique / Club',
+            'Voix / Podcast',
+            '★ Mon Préréglage'
+        ],
+
         compOff: 'COMPRESSEUR: OFF',
         compOn: 'COMPRESSEUR: ON',
         crossOff: 'FONDU: OFF',
@@ -1592,6 +1626,23 @@ const translations = {
         tuner: '✓ TUNER',
         eqTitle: '❖ EQ & DSP STUDIO',
         eqFlat: 'Flat',
+                eqPresetNames: [
+            'Flat',
+            'Andean (Charango & Quena)',
+            'Arabic (Oud & Percussion)',
+            'African (Djembe & Kora)',
+            'Flamenco / Nylon Guitar',
+            'Celtic (Flute & Fiddle)',
+            'Blues (Harmonica & Warmth)',
+            'Rock (Guitars & Punch)',
+            'Classical / Orchestra',
+            'Jazz (Upright Bass & Brass)',
+            'Bombo Legüero (Sub-Bass)',
+            'Electronic / Club',
+            'Voice / Podcast',
+            '★ My Preset'
+        ],
+
         compOff: 'COMPRESSOR: OFF',
         compOn: 'COMPRESSOR: ON',
         crossOff: 'CROSSFADE: OFF',
@@ -1644,8 +1695,10 @@ function applyLanguage(lang) {
     // Panel EQ y DSP
     const eqBrand = document.querySelector('.eq-deck .title-bar span');
     if (eqBrand) eqBrand.textContent = t.eqTitle;
-    const flatOpt = document.querySelector('#eq-presets option[value="flat"]');
-    if (flatOpt) flatOpt.textContent = t.eqFlat;
+    const eqOpts = document.querySelectorAll('#eq-presets option');
+    eqOpts.forEach((opt, i) => {
+        if (t.eqPresetNames && t.eqPresetNames[i]) opt.textContent = t.eqPresetNames[i];
+    });
 
     const compBtn = document.getElementById('btn-comp');
     if (compBtn) compBtn.textContent = compressorEnabled ? t.compOn : t.compOff;
@@ -2194,7 +2247,7 @@ document.getElementById('btn-send-suggestion')?.addEventListener('click', async 
         alert(g.sentErr);
         const subject = encodeURIComponent('Sugerencia / Mejora - Ethno Player Pro');
         const bodyText = `${message}\n\n---\nEnviado por: ${sender || 'Usuario Ethno Player Pro'}`;
-        window.location.href = `mailto:edicioneschakana@https://gmail.com{subject}&body=${encodeURIComponent(bodyText)}`;
+        window.location.href = `mailto:edicioneschakana@gmail.com{subject}&body=${encodeURIComponent(bodyText)}`;
     } finally {
         btn.disabled = false;
         btn.textContent = g.sendBtn;
