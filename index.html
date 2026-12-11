@@ -174,17 +174,16 @@
         <ul id="playlist-items">
             <li class="empty-msg">Carga archivos o una carpeta completa de música</li>
         </ul>
-    </section>
-</div>
-
-<audio id="audio-core" crossorigin="anonymous"></audio>
+            </section>
 
         <!-- APARTADO DE DONACIONES AL FINAL DE LA APP -->
         <div class="donations-footer" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: rgba(0,0,0,0.35); border: 1px solid #593a22; border-radius: 10px; margin-top: 2px;">
             <span id="donations-label" style="font-size: 0.72rem; color: #f5ebe0;">💛 ¿Te gusta Ethno Player Pro? Apoya este proyecto independiente:</span>
             <button id="btn-donate" type="button" class="mini-btn active" style="padding: 5px 10px; font-size: 0.72rem;">☕ Donar</button>
         </div>
-    </div>
+    </div> <!-- ← ESTE ES EL </div> DE LA LÍNEA 187 -->
+
+    <audio id="audio-core" crossorigin="anonymous"></audio>
 
     <!-- MODAL INGRESO DE CORREO DE USUARIO -->
     <div id="user-modal" class="auth-overlay hidden">
@@ -218,10 +217,6 @@
             <div id="donate-modal-msg" style="font-size:0.7rem; color:#4ade80; margin-bottom:8px;"></div>
 
             <button id="btn-donate-confirm" type="button" class="mini-btn active" style="width:100%; padding:9px; font-size:0.8rem; border-radius:8px !important;">Confirmar mi donación</button>
-
-            <div style="text-align:center; margin-top:10px;">
-                <a id="btn-reopen-mp" href="https://link.mercadopago.cl/ethnoplayer" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; color:#f5ebe0; text-decoration:underline;">Volver a abrir Mercado Pago</a>
-            </div>
 
             <div id="donors-wall-box" style="margin-top:12px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.15);">
                 <div id="donors-wall-title" style="font-size:0.68rem; color:#ffd166; margin-bottom:4px;">💛 Muro de Donantes:</div>

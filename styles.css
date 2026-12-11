@@ -682,3 +682,13 @@ section::after {
     border: 1px solid #8c5a2b !important;
     border-radius: 4px;
 }
+
+/* --- BLINDAJE DE ANCHO COMPLETO EN MÓVIL Y PC --- */
+body {
+    flex-direction: column !important;
+    align-items: center !important;
+}
+
+.winamp-rack {
+    width: 100% !important;
+}

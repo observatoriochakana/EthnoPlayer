@@ -1902,7 +1902,6 @@ applyLanguage = function(lang) {
     const nameLbl = document.getElementById('donate-name-lbl');
     const emailLbl = document.getElementById('donate-email-lbl');
     const confirmBtn = document.getElementById('btn-donate-confirm');
-    const reopenLink = document.getElementById('btn-reopen-mp');
     const wallTitle = document.getElementById('donors-wall-title');
 
     if (!title) return;
@@ -1912,7 +1911,6 @@ applyLanguage = function(lang) {
         nameLbl.textContent = 'Nom';
         emailLbl.textContent = 'Adresse e-mail';
         confirmBtn.textContent = 'Confirmer mon don';
-        reopenLink.textContent = 'Rouvrir Mercado Pago';
         wallTitle.textContent = '💛 Mur des Donateurs :';
     } else if (lang === 'en') {
         title.textContent = 'Support Ethno Player Pro';
@@ -1920,7 +1918,6 @@ applyLanguage = function(lang) {
         nameLbl.textContent = 'Name';
         emailLbl.textContent = 'Email address';
         confirmBtn.textContent = 'Confirm my donation';
-        reopenLink.textContent = 'Reopen Mercado Pago';
         wallTitle.textContent = '💛 Donors Wall:';
     } else {
         title.textContent = 'Apoya Ethno Player Pro';
@@ -1928,7 +1925,6 @@ applyLanguage = function(lang) {
         nameLbl.textContent = 'Nombre';
         emailLbl.textContent = 'Correo electrónico';
         confirmBtn.textContent = 'Confirmar mi donación';
-        reopenLink.textContent = 'Volver a abrir Mercado Pago';
         wallTitle.textContent = '💛 Muro de Donantes:';
     }
     renderDonorsWall();
