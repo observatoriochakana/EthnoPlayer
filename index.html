@@ -26,6 +26,7 @@
                     <option value="theme-ceramica">Cerámica Terracota</option>
                 </select>
                 <button id="btn-force-update" class="mini-btn" title="Buscar y aplicar actualizaciones">🔄</button>
+                <button id="btn-user-guide" class="mini-btn" title="Guía de Usuario y Sugerencias">📖 Guía</button>
                 <button id="btn-user-account" class="mini-btn" title="Perfil de Usuario">👤 Ingresar</button>
             </div>
         </div>
@@ -221,6 +222,29 @@
             <div id="donors-wall-box" style="margin-top:12px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.15);">
                 <div id="donors-wall-title" style="font-size:0.68rem; color:#ffd166; margin-bottom:4px;">💛 Muro de Donantes:</div>
                 <div id="donors-wall-list" style="font-size:0.68rem; color:#d6cbb8; display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+        </div>
+    </div>
+
+        <!-- MODAL GUÍA DE USUARIO Y SUGERENCIAS -->
+    <div id="guide-modal" class="auth-overlay hidden">
+        <div class="auth-box" style="max-width: 440px; max-height: 86vh; display: flex; flex-direction: column; padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #593a22; padding-bottom: 8px; margin-bottom: 10px;">
+                <h4 id="guide-modal-title" style="color: #ffd166; font-size: 0.95rem;">📖 Guía de Usuario — Ethno Player Pro</h4>
+                <button id="btn-guide-close" type="button" class="mini-btn" style="padding: 2px 7px;">✕</button>
+            </div>
+
+            <div id="guide-content-scroll" style="overflow-y: auto; flex: 1; padding-right: 4px; font-size: 0.72rem; line-height: 1.45; color: #f5ebe0;">
+                <div id="guide-sections-container"></div>
+
+                <!-- APARTADO SUGERIR CAMBIOS O MEJORAS -->
+                <div style="margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(255, 210, 140, 0.35);">
+                    <h5 id="suggest-title" style="color: #ffd166; font-size: 0.8rem; margin-bottom: 6px;">💡 Sugerir cambios o mejoras</h5>
+                    <p id="suggest-desc" style="font-size: 0.68rem; color: #d6cbb8; margin-bottom: 8px;">¿Tienes una idea para mejorar la app? Escríbenos y se enviará directamente a <b>edicioneschakana@gmail.com</b>:</p>
+                    <input type="text" id="suggest-sender" placeholder="Tu nombre o correo (opcional)" style="width: 100%; padding: 6px; margin-bottom: 6px;">
+                    <textarea id="suggest-text" rows="3" placeholder="Escribe aquí tu sugerencia, idea o reporte..." style="width: 100%; padding: 6px; margin-bottom: 8px; background: #0b110d; color: #fff8eb; border: 1px solid #8c5a2b; border-radius: 4px; font-size: 0.72rem; user-select: text; resize: vertical;"></textarea>
+                    <button id="btn-send-suggestion" type="button" class="mini-btn active" style="width: 100%; padding: 7px; font-size: 0.75rem;">✉️ Enviar sugerencia por correo</button>
+                </div>
             </div>
         </div>
     </div>

@@ -1929,3 +1929,283 @@ applyLanguage = function(lang) {
     }
     renderDonorsWall();
 };
+
+// --- MODAL GUÍA DE USUARIO Y SUGERENCIAS ---
+const guideTexts = {
+    es: {
+        btnLabel: '📖 Guía',
+        title: '📖 Guía de Usuario — Ethno Player Pro',
+        suggestTitle: '💡 Sugerir cambios o mejoras',
+        suggestDesc: '¿Tienes una idea para mejorar la app? Escríbenos y llegará directamente a edicioneschakana@gmail.com:',
+        senderPlaceholder: 'Tu nombre o correo (opcional)',
+        textPlaceholder: 'Escribe aquí tu sugerencia, idea o reporte...',
+        sendBtn: '✉️ Enviar sugerencia',
+        sendingBtn: '⏳ Enviando...',
+        sentOk: '✅ ¡Sugerencia enviada! Gracias por ayudar a mejorar Ethno Player Pro.',
+        sentErr: '⚠️ Abriendo tu app de correo...',
+        alertEmpty: 'Por favor escribe tu sugerencia antes de enviar.',
+        sections: [
+            {
+                h: '1. Barra Superior (Configuración y Perfil)',
+                items: [
+                    '<b>ES / FR / EN:</b> Cambia el idioma de toda la interfaz (inicia siempre en español).',
+                    '<b>Selector de Tema:</b> Alterna entre <i>Aguayo Nocturno</i>, <i>Sol del Altiplano</i> y <i>Cerámica Terracota</i>.',
+                    '<b>🔄 Actualizar:</b> Limpia la caché antigua y descarga la última versión sin borrar tus playlists.',
+                    '<b>📖 Guía:</b> Abre este manual y el buzón de sugerencias.',
+                    '<b>👤 Ingresar:</b> Guarda tu correo para recordar tus playlists, última canción y carpeta vinculada.'
+                ]
+            },
+            {
+                h: '2. Pantalla, Visualizador y Controles Principales',
+                items: [
+                    '<b>Pantalla LCD y Visualizador:</b> Muestra tiempo, título y formato. <i>Toca el visualizador</i> para alternar entre 5 modos (Barras, Osciloscopio, Vúmetro, Espectro con picos y Fase Estéreo).',
+                    '<b>Barra de progreso, VOL y BAL:</b> Adelanta o retrocede, ajusta el volumen (%) y el balance entre canal Izquierdo (<b>L</b> azul) y Derecho (<b>R</b> rojo).',
+                    '<b>Botones de transporte:</b> ⏮ Anterior, ▶ Reproducir, ▶| Reproducir toda la lista, ⏸ Pausar, ⏹ Detener, ⏭ Siguiente, 🔁 Repetir y 🔀 Aleatorio.'
+                ]
+            },
+            {
+                h: '3. Herramientas para Músicos (Bucle A-B y Afinador)',
+                items: [
+                    '<b>BUCLE A / B / ✕:</b> Marca un punto inicial (<b>A</b>) y final (<b>B</b>) para repetir en bucle un pasaje difícil. Pulsa <b>✕</b> para limpiar.',
+                    '<b>🎸 AFINADOR:</b> Activa el afinador cromático por micrófono con referencia en <b>440 Hz</b> o <b>432 Hz</b>.'
+                ]
+            },
+            {
+                h: '4. EQ & Estudio DSP (Ecualizador y Efectos)',
+                items: [
+                    '<b>ON / OFF:</b> Enciende o apaga el ecualizador y muestra u oculta todo el rack DSP.',
+                    '<b>Presets y 💾 Guardar:</b> Elige curvas predefinidas o guarda tu propia curva en <i>★ Mi Preset</i>.',
+                    '<b>Bandas EQ (60Hz a 12K):</b> Ajusta cada frecuencia entre -12dB (-100%) y +12dB (+100%).',
+                    '<b>Velocidad, Eco, Graves y Reverb:</b> Controla velocidad, eco de montaña, realce de graves y acústica espacial.',
+                    '<b>Tono (st) y 440/432 Hz:</b> Sube o baja semitonos en tiempo real o afina toda la pista a 432 Hz.',
+                    '<b>BOOST VOL:</b> Amplifica la ganancia hasta 250% con limitador maestro anti-saturación.',
+                    '<b>Compresor, Crossfade, Karaoke, Nivel Auto, Sleep Timer y BPM:</b> Procesamiento profesional completo y metrónomo de madera.'
+                ]
+            },
+            {
+                h: '5. Playlist y Carpetas',
+                items: [
+                    '<b>👁 OCULTAR / MOSTRAR:</b> Contrae o expande toda la sección de lista de reproducción.',
+                    '<b>+ ARCHIVOS / + CARPETA / 🗑:</b> Carga temas sueltos o carpetas completas con subcarpetas.',
+                    '<b>💾 NUEVA PLAYLIST / 🧹 VACIAR / 🗑 BORRAR / ✕:</b> Crea listas personalizadas, vacíalas, bórralas o quita canciones individuales.'
+                ]
+            }
+        ]
+    },
+    fr: {
+        btnLabel: '📖 Guide',
+        title: '📖 Guide d’utilisation — Ethno Player Pro',
+        suggestTitle: '💡 Suggérer des changements ou améliorations',
+        suggestDesc: 'Une idée pour améliorer l’application ? Écrivez-nous directement à edicioneschakana@gmail.com :',
+        senderPlaceholder: 'Votre nom ou e-mail (optionnel)',
+        textPlaceholder: 'Écrivez votre suggestion ou idée ici...',
+        sendBtn: '✉️ Envoyer la suggestion',
+        sendingBtn: '⏳ Envoi...',
+        sentOk: '✅ Suggestion envoyée ! Merci de contribuer à Ethno Player Pro.',
+        sentErr: '⚠️ Ouverture de votre messagerie...',
+        alertEmpty: 'Veuillez écrire votre suggestion avant d’envoyer.',
+        sections: [
+            {
+                h: '1. Barre Supérieure (Langue, Thème et Profil)',
+                items: [
+                    '<b>ES / FR / EN :</b> Change la langue de toute l’interface.',
+                    '<b>Thèmes Andins :</b> Bascule entre <i>Aguayo Nocturne</i>, <i>Soleil de l’Altiplano</i> et <i>Céramique Terracotta</i>.',
+                    '<b>🔄 Actualiser :</b> Vide l’ancien cache et charge la dernière version sans perdre vos listes.',
+                    '<b>📖 Guide :</b> Ouvre ce manuel et la boîte à suggestions.',
+                    '<b>👤 Connexion :</b> Enregistre votre e-mail pour mémoriser vos listes, le dernier morceau et le dossier lié.'
+                ]
+            },
+            {
+                h: '2. Écran, Visualiseur et Lecture',
+                items: [
+                    '<b>Visualiseur (5 modes) :</b> Touchez l’écran graphique pour changer entre Barres, Oscilloscope, VU-mètre, Spectre et Phase Stéréo.',
+                    '<b>VOL et BAL (L/R) :</b> Contrôle le volume (%) et la balance gauche (bleu) / droite (rouge).',
+                    '<b>Transport :</b> ⏮ Précédent, ▶ Lecture, ▶| Tout lire en continu, ⏸ Pause, ⏹ Stop, ⏭ Suivant, 🔁 Boucle et 🔀 Aléatoire.'
+                ]
+            },
+            {
+                h: '3. Outils Musiciens (Boucle A-B et Accordeur)',
+                items: [
+                    '<b>BOUCLE A / B / ✕ :</b> Répète un passage précis entre le point A et le point B.',
+                    '<b>🎸 ACCORDEUR :</b> Accordeur chromatique via microphone avec référence <b>440 Hz</b> ou <b>432 Hz</b>.'
+                ]
+            },
+            {
+                h: '4. ÉQ & Studio DSP',
+                items: [
+                    '<b>ON / OFF :</b> Active l’égaliseur et affiche ou masque le rack DSP.',
+                    '<b>Égaliseur 8 bandes et Préréglages :</b> Ajustez chaque fréquence (-12dB à +12dB) ou sauvegardez votre courbe.',
+                    '<b>Vitesse, Écho, Basses, Réverb, Tonalité et Boost Vol :</b> Effets temps réel, accordage 432 Hz et amplification jusqu’à 250% avec limiteur.',
+                    '<b>Compresseur, Fondu, Karaoké, Niveau Auto, Minuterie et BPM :</b> Traitement audio complet et métronome intégré.'
+                ]
+            },
+            {
+                h: '5. Listes de Lecture et Dossiers',
+                items: [
+                    '<b>👁 MASQUER / AFFICHER :</b> Réduit ou affiche le panneau de playlist.',
+                    '<b>+ FICHIERS / + DOSSIER / 🗑 :</b> Charge des fichiers ou des dossiers complets de musique.',
+                    '<b>💾 NOUVELLE LISTE / 🧹 VIDER / ✕ :</b> Créez vos playlists personnalisées ou supprimez des titres.'
+                ]
+            }
+        ]
+    }
+};
+
+guideTexts.en = {
+    btnLabel: '📖 Guide',
+    title: '📖 User Guide — Ethno Player Pro',
+    suggestTitle: '💡 Suggest changes or improvements',
+    suggestDesc: 'Have an idea to improve the app? Write to us and it will go directly to edicioneschakana@gmail.com:',
+    senderPlaceholder: 'Your name or email (optional)',
+    textPlaceholder: 'Write your suggestion, idea, or feedback here...',
+    sendBtn: '✉️ Send suggestion',
+    sendingBtn: '⏳ Sending...',
+    sentOk: '✅ Suggestion sent! Thank you for helping improve Ethno Player Pro.',
+    sentErr: '⚠️ Opening your email app...',
+    alertEmpty: 'Please write your suggestion before sending.',
+    sections: [
+        {
+            h: '1. Top Bar (Language, Theme & Profile)',
+            items: [
+                '<b>ES / FR / EN:</b> Switches the entire app language (defaults to Spanish on startup).',
+                '<b>Andean Themes:</b> Switch between <i>Nocturnal Aguayo</i>, <i>Altiplano Sun</i>, and <i>Terracotta Ceramic</i>.',
+                '<b>🔄 Update:</b> Clears old cache and loads the latest app version without losing your playlists.',
+                '<b>📖 Guide:</b> Opens this user manual and suggestion box.',
+                '<b>👤 Sign in:</b> Saves your email to remember your playlists, last played song, and linked music folder.'
+            ]
+        },
+        {
+            h: '2. Display, Visualizer & Transport Controls',
+            items: [
+                '<b>Visualizer (5 modes):</b> Tap the analyzer screen to cycle through Bars, Oscilloscope, VU Meter, Peak Spectrum, and Stereo Phase.',
+                '<b>Seek, VOL & BAL (L/R):</b> Scrub tracks, adjust volume (%), and pan between Left (blue) and Right (red) channels.',
+                '<b>Transport:</b> ⏮ Previous, ▶ Play, ▶| Continuous Play All, ⏸ Pause, ⏹ Stop, ⏭ Next, 🔁 Loop, and 🔀 Shuffle.'
+            ]
+        },
+        {
+            h: '3. Musician Tools (A-B Loop & Tuner)',
+            items: [
+                '<b>LOOP A / B / ✕:</b> Set start (<b>A</b>) and end (<b>B</b>) points to loop any solo or section. Tap <b>✕</b> to clear.',
+                '<b>🎸 TUNER:</b> Microphone chromatic tuner with selectable <b>440 Hz</b> or <b>432 Hz</b> reference.'
+            ]
+        },
+        {
+            h: '4. EQ & DSP Studio',
+            items: [
+                '<b>ON / OFF:</b> Toggles the equalizer and shows or hides the entire DSP rack.',
+                '<b>8-Band EQ & Presets:</b> Fine-tune frequencies (-12dB to +12dB) or save your custom curve with <b>💾</b>.',
+                '<b>Speed, Echo, Bass, Reverb, Pitch & Vol Boost:</b> Real-time playback rate, mountain echo, sub-bass, room reverb, 432 Hz tuning, and up to 250% volume boost with master limiter.',
+                '<b>Compressor, Crossfade, Karaoke, Auto Level, Sleep Timer & BPM:</b> Dynamics, smooth track transitions, vocal reduction, auto-leveling, fade-out timer, and woodblock metronome.'
+            ]
+        },
+        {
+            h: '5. Playlist & Folders',
+            items: [
+                '<b>👁 HIDE / SHOW:</b> Collapses or expands the entire playlist section.',
+                '<b>+ FILES / + FOLDER / 🗑:</b> Load individual audio files or full nested music folders.',
+                '<b>💾 NEW PLAYLIST / 🧹 EMPTY / ✕:</b> Save custom playlists, empty/delete lists, or remove single tracks with <b>✕</b>.'
+            ]
+        }
+    ]
+};
+
+const guideModal = document.getElementById('guide-modal');
+
+function renderGuideModal(lang = currentLang) {
+    const g = guideTexts[lang] || guideTexts.es;
+    const btnGuide = document.getElementById('btn-user-guide');
+    if (btnGuide) btnGuide.textContent = g.btnLabel;
+
+    const modalTitle = document.getElementById('guide-modal-title');
+    if (modalTitle) modalTitle.textContent = g.title;
+
+    const sugTitle = document.getElementById('suggest-title');
+    const sugDesc = document.getElementById('suggest-desc');
+    const sugSender = document.getElementById('suggest-sender');
+    const sugText = document.getElementById('suggest-text');
+    const sugBtn = document.getElementById('btn-send-suggestion');
+
+    if (sugTitle) sugTitle.textContent = g.suggestTitle;
+    if (sugDesc) sugDesc.innerHTML = g.suggestDesc.replace('edicioneschakana@gmail.com', '<b>edicioneschakana@gmail.com</b>');
+    if (sugSender) sugSender.placeholder = g.senderPlaceholder;
+    if (sugText) sugText.placeholder = g.textPlaceholder;
+    if (sugBtn) sugBtn.textContent = g.sendBtn;
+
+    const container = document.getElementById('guide-sections-container');
+    if (container) {
+        container.innerHTML = g.sections.map(sec => `
+            <div style="margin-bottom: 10px;">
+                <h5 style="color: #ffd166; font-size: 0.76rem; margin-bottom: 4px;">${sec.h}</h5>
+                <ul style="padding-left: 16px; margin: 0;">
+                    ${sec.items.map(item => `<li style="margin-bottom: 3px;">${item}</li>`).join('')}
+                </ul>
+            </div>
+        `).join('');
+    }
+}
+
+document.getElementById('btn-user-guide')?.addEventListener('click', () => {
+    renderGuideModal(currentLang);
+    if (currentUserEmail) {
+        const senderEl = document.getElementById('suggest-sender');
+        if (senderEl && !senderEl.value) senderEl.value = currentUserEmail;
+    }
+    guideModal?.classList.remove('hidden');
+});
+
+document.getElementById('btn-guide-close')?.addEventListener('click', () => guideModal?.classList.add('hidden'));
+
+document.getElementById('btn-send-suggestion')?.addEventListener('click', async () => {
+    const g = guideTexts[currentLang] || guideTexts.es;
+    const btn = document.getElementById('btn-send-suggestion');
+    const sender = document.getElementById('suggest-sender').value.trim();
+    const message = document.getElementById('suggest-text').value.trim();
+
+    if (!message) {
+        alert(g.alertEmpty);
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = g.sendingBtn;
+
+    try {
+        const res = await fetch('https://formsubmit.co', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                _subject: 'Sugerencia / Mejora - Ethno Player Pro',
+                Remitente: sender || 'Usuario Ethno Player Pro',
+                Sugerencia: message
+            })
+        });
+
+        if (res.ok) {
+            alert(g.sentOk);
+            document.getElementById('suggest-text').value = '';
+            guideModal?.classList.add('hidden');
+        } else {
+            throw new Error('Error FormSubmit');
+        }
+    } catch {
+        alert(g.sentErr);
+        const subject = encodeURIComponent('Sugerencia / Mejora - Ethno Player Pro');
+        const bodyText = `${message}\n\n---\nEnviado por: ${sender || 'Usuario Ethno Player Pro'}`;
+        window.location.href = `mailto:edicioneschakana@https://gmail.com{subject}&body=${encodeURIComponent(bodyText)}`;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = g.sendBtn;
+    }
+});
+
+// Integrar traducción automática de la Guía al cambiar idioma
+const applyLangWithGuide = applyLanguage;
+applyLanguage = function(lang) {
+    applyLangWithGuide(lang);
+    renderGuideModal(lang);
+};
+
+renderGuideModal('es');
